@@ -1,0 +1,48 @@
+const projects = [{ id: 'sample-jazan', name: 'JAZAN PROJECT - STP', code: 'WP-24-024' }];
+const orders = [
+  {
+    id: 's1',
+    projectId: 'sample-jazan',
+    poNumber: 'P00067',
+    poDate: '2026-06-01',
+    description: 'Office furniture',
+    supplierName: 'Company Ajmal Fikra for Office & Home Furniture',
+    supplierEmail: 'procurement@ajmalfikra.example',
+    totalValue: 6879.27,
+    advance: 6879.27,
+    downPaymentRef: 'WREQ_012637',
+    advancePaymentDate: '2026-06-01',
+    paymentTerms: '100% Adv Payment',
+    deliveryTerms: '2 DAYS FROM PAYMENT',
+    manualStatus: 'Delivered',
+    lastFollowupDate: '2026-06-05',
+  },
+  {
+    id: 's2',
+    projectId: 'sample-jazan',
+    poNumber: 'P00792',
+    poDate: '2026-05-01',
+    description: 'Sludge Transfer Pumps',
+    supplierName: 'KSB Pumps Arabia, Ltd.',
+    supplierEmail: 'sales@ksb-arabia.example',
+    totalValue: 234429.29,
+    advance: 117214.65,
+    downPaymentRef: 'WREQ_013702',
+    advancePaymentDate: '2026-05-01',
+    paymentTerms: '50% Adv, 50% before delivery',
+    deliveryTerms: '26-28 weeks from received of down payment',
+    manualStatus: 'In Progress',
+    lastFollowupDate: '',
+    advancePaid: 'Paid',
+    p1Amount: 117214.64,
+    p1Date: '2026-11-15',
+    p1Paid: 'Not Paid',
+  },
+];
+
+export const exampleData = {
+  projects,
+  orders,
+  shipments: [],
+  rates: { SAR: 1, USD: 3.75, EUR: 4.35, AED: 1.0211 },
+};

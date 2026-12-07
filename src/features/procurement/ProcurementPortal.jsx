@@ -1,0 +1,266 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { downloadCsv } from '@/lib/download';
+import { derivePO, deriveShip, todayUTC, toISODate } from './model';
+import { exportOrders, importOrders } from './orderCsv';
+import { useProcurementData } from './useProcurementData';
+import { useOdooSync } from '@/lib/odoo/useOdooSync';
+import { ProcLangCtx } from './i18n';
+import { Dialog } from './components/Controls';
+import { filterOrders, OrderTable, PurchaseOrderForm } from './components/Orders';
+import { Payments } from './components/Payments';
+import { ProjectOverview, ProjectTiles } from './components/ProjectOverview';
+import { ShipmentForm, Shipments } from './components/Shipments';
+import { ExchangeRates, FollowUps, ProjectForm, HelpDialog, InstallDialog } from './components/PortalTools';
+import { DetailBar, HomeMessages, HubLink, PortalFooter, PortalHeader, projectTabs } from './components/PortalLayout';
+import { WeeklyReport } from './components/WeeklyReport';
+
+const allProjects = '__all__';
+const defaultFilters = { search: '', supplier: '', statuses: [] };
+
+function upsert(list, record) {
+  return list.some(({ id }) => id === record.id)
+    ? list.map((item) => item.id === record.id ? { ...item, ...record } : item)
+    : [...list, record];
+}
+
+function currentTab() {
+  const hash = window.location.hash.slice(1);
+  return projectTabs.some(([id]) => id === hash) ? hash : 'home';
+}
+
+export default function ProcurementPortal() {
+  const { data, ready, changeData, storageError } = useProcurementData();
+  const { syncing, syncProcurement } = useOdooSync();
+  const [projectId, setProjectId] = useState(allProjects);
+  const [tab, setTab] = useState('home');
+  const [filters, setFilters] = useState(defaultFilters);
+  const [dialog, setDialog] = useState(null);
+  const [reportProjectId, setReportProjectId] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [zoom, setZoom] = useState(100);
+  const [lang, setLang] = useState('en');
+  const [installEvent, setInstallEvent] = useState(null);
+  const [hideInstall, setHideInstall] = useState(false);
+  const importInput = useRef(null);
+  const { orders, projects, shipments, rates } = data;
+  const project = projects.find(({ id }) => id === projectId);
+  const projectOrders = project ? orders.filter((order) => order.projectId === projectId) : orders;
+  const projectShipments = project ? shipments.filter((shipment) => shipment.projectId === projectId) : shipments;
+  const visibleOrders = filterOrders(projectOrders, filters);
+  const followUps = projectOrders.filter((order) => derivePO(order).followupDue);
+  const supplierGroups = new Map(followUps.map((order) => [
+    `${order.supplierName || ''}|${order.supplierEmail || ''}`.trim().toLowerCase(), order,
+  ]));
+  const isHome = tab === 'home';
+
+  useEffect(() => {
+    const update = () => setTab(currentTab());
+    const captureInstall = (event) => {
+      event.preventDefault();
+      setInstallEvent(event);
+    };
+    update();
+    if (new URLSearchParams(window.location.search).get('report') === 'weekly') setDialog({ type: 'report' });
+    try {
+      setHideInstall(localStorage.getItem('instCtaHidden') === '1' || matchMedia('(display-mode: standalone)').matches);
+      const savedZoom = Number(localStorage.getItem('portalZoom'));
+      if (savedZoom >= 0.7 && savedZoom <= 1.5) setZoom(Math.round(savedZoom * 100));
+      const savedLang = localStorage.getItem('wsh_proc_lang');
+      if (savedLang === 'ar' || savedLang === 'en') setLang(savedLang);
+    } catch {}
+    window.addEventListener('hashchange', update);
+    window.addEventListener('beforeinstallprompt', captureInstall);
+    return () => {
+      window.removeEventListener('hashchange', update);
+      window.removeEventListener('beforeinstallprompt', captureInstall);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timeout = setTimeout(() => setNotice(null), notice.undo ? 8000 : 4000);
+    return () => clearTimeout(timeout);
+  }, [notice]);
+
+  function notify(message, undo) { setNotice({ message, undo }); }
+
+  function go(next) {
+    if (currentTab() !== next) history.replaceState(history.state, '', `#${next}`);
+    setTab(next);
+    window.scrollTo({ top: 0 });
+  }
+
+  function selectProject(id, next = 'overview') {
+    setProjectId(id);
+    setFilters(defaultFilters);
+    go(next);
+  }
+
+  function close() {
+    if (dialog?.type === 'report') {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('report') === 'weekly') {
+        url.searchParams.delete('report');
+        history.replaceState(history.state, '', url);
+      }
+    }
+    setDialog(null);
+  }
+  function show(type, extra = {}) { setDialog({ type, ...extra }); }
+
+  function changeZoom(delta) {
+    const next = Math.min(150, Math.max(70, zoom + delta));
+    setZoom(next);
+    try { localStorage.setItem('portalZoom', String(next / 100)); } catch {}
+  }
+
+  function dismissInstall() {
+    setHideInstall(true);
+    try { localStorage.setItem('instCtaHidden', '1'); } catch {}
+  }
+
+  function saveRecord(collection, record, success, afterSave) {
+    const updatedAt = new Date().toISOString();
+    const complete = { createdAt: updatedAt, ...record, id: record.id || crypto.randomUUID(), updatedAt };
+    if (changeData((current) => ({ ...current, [collection]: upsert(current[collection], complete) }))) {
+      close();
+      notify(success);
+      afterSave?.(complete);
+    }
+  }
+
+  function updateOrders(update) {
+    return changeData((current) => ({ ...current, orders: update(current.orders) }));
+  }
+
+  function patchOrder(id, update) {
+    const changedAt = new Date().toISOString();
+    return updateOrders((list) => list.map((item) => item.id === id
+      ? { ...item, ...(typeof update === 'function' ? update(item) : update), updatedAt: changedAt }
+      : item));
+  }
+
+  function patchShipment(id, update) {
+    const changedAt = new Date().toISOString();
+    return changeData((current) => ({ ...current, shipments: current.shipments.map((item) => item.id === id
+      ? { ...item, ...(typeof update === 'function' ? update(item) : update), updatedAt: changedAt }
+      : item) }));
+  }
+
+  async function uploadOrders(event) {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const imported = importOrders(await file.text(), projects, project?.id || projects[0]?.id);
+      if (!imported.length) return notify('CSV has no purchase orders to import.');
+      if (updateOrders((list) => [...list, ...imported.map((record) => ({ ...record, id: crypto.randomUUID() }))])) {
+        notify(`Imported ${imported.length} purchase orders.`);
+        go('orders');
+      }
+    } catch (error) {
+      notify(error.message);
+    }
+  }
+
+  function removeRecord() {
+    const { collection, record } = dialog;
+    if (changeData((current) => ({ ...current, [collection]: current[collection].filter(({ id }) => id !== record.id) }))) {
+      close();
+      notify(collection === 'orders' ? 'Purchase order deleted · تم حذف أمر الشراء' : 'Shipment deleted · تم حذف الشحنة', () => {
+        if (changeData((current) => current[collection].some(({ id }) => id === record.id)
+          ? current : { ...current, [collection]: [...current[collection], record] })) notify('Restored · تمت الاستعادة');
+      });
+    }
+  }
+
+  function recordFollowUp(ids) {
+    if (updateOrders((list) => list.map((order) => ids.includes(order.id) ? { ...order, lastFollowupDate: toISODate(todayUTC()) } : order))) {
+      notify('Marked as sent — Last Follow-up Date updated');
+      if (dialog.order) close();
+    }
+  }
+
+  function toggleLang() {
+    const next = lang === 'ar' ? 'en' : 'ar';
+    setLang(next);
+    try { localStorage.setItem('wsh_proc_lang', next); } catch {}
+  }
+
+  return (
+    <ProcLangCtx.Provider value={lang}>
+    <div className={`procurement-route ${isHome ? 'home' : `detail sec-${tab}`}${project ? ' one-proj' : ''}${tab === 'shipments' ? ' view-ship' : ''}`} lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ zoom: zoom / 100 }}>
+      <div className="min-h-screen" id="appRoot">
+        <PortalHeader ready={ready} supplierCount={supplierGroups.size} zoom={zoom} changeZoom={changeZoom} show={show}
+          lang={lang} toggleLang={toggleLang}
+          syncing={syncing}
+          syncOdoo={async () => {
+            try {
+              const res = await syncProcurement(changeData);
+              notify(`Synced ${res.counts.orders} POs & ${res.counts.shipments} shipments from Odoo · تمت المزامنة`);
+            } catch (err) {
+              notify(err.message);
+            }
+          }}
+          exportCsv={() => downloadCsv(`po-tracker-${project?.id || 'all-projects'}-${toISODate(todayUTC())}.csv`, exportOrders(visibleOrders, projects, rates))}
+          importCsv={() => importInput.current.click()} />
+        <input ref={importInput} type="file" accept=".csv,text/csv" aria-label="Import purchase orders from CSV" onChange={uploadOrders} hidden />
+        <main className="mx-auto max-w-[1400px] px-5 py-6">
+          {storageError && <p role="alert" className="mb-4 rounded-lg border border-[var(--critical)] p-3">{storageError}</p>}
+          {isHome ? <>
+            <HomeMessages projects={projects} followUps={followUps} supplierGroups={supplierGroups} hideInstall={hideInstall} dismissInstall={dismissInstall} show={show} />
+            <ProjectTiles projects={projects} orders={orders} shipments={shipments} rates={rates} openProject={selectProject} addProject={() => show('project')} />
+          </> : <>
+            <DetailBar project={project} projects={projects} tab={tab} orderCount={projectOrders.length}
+              overdue={projectOrders.filter((order) => derivePO(order).statusCategory === 'Overdue').length}
+              openShipments={projectShipments.filter((shipment) => !deriveShip(shipment).arrived).length} go={go} chooseProject={selectProject} />
+            {tab === 'shipments' ? <div id="shipPage"><Shipments shipments={projectShipments} projects={projects} project={project} add={() => show('shipment')}
+              update={patchShipment} remove={(record) => show('remove', { record, collection: 'shipments' })} /></div> :
+              <div id="poPage">
+                {tab === 'overview' && <ProjectOverview projects={projects} project={project} orders={projectOrders} rates={rates} supplier={filters.supplier} openProject={selectProject} />}
+                {tab === 'orders' && <OrderTable scope={projectOrders} rows={visibleOrders} rates={rates} filters={filters} setFilters={setFilters} projects={projects} project={project} shipments={projectShipments}
+                  add={() => show(projects.length ? 'order' : 'project')} viewShipments={() => go('shipments')}
+                  remove={(record) => show('remove', { record, collection: 'orders' })}
+                  makeShipment={(order) => show('shipment', { order })} update={patchOrder} followUp={(order) => show('follow-ups', { order })} />}
+                {tab === 'payments' && <Payments orders={projectOrders} projects={projects} project={project} supplierFilter={filters.supplier} rates={rates} updateOrders={updateOrders} />}
+              </div>}
+          </>}
+          <PortalFooter count={projects.length} />
+        </main>
+      </div>
+      <HubLink />
+      <div className={`toast${notice ? ' show' : ''}${notice?.undo ? ' has-action' : ''}`} role="status">
+        {notice && <><span>{notice.message}</span>{notice.undo && <button className="toast-undo" type="button" onClick={notice.undo}>Undo · تراجع</button>}</>}
+      </div>
+      {dialog?.type === 'project' && <ProjectForm project={dialog.record} close={close} save={(record) => saveRecord('projects', record, dialog.record ? 'Project saved.' : 'Project created', (saved) => setProjectId(saved.id))} />}
+      {dialog?.type === 'order' && <PurchaseOrderForm projects={projects} defaultProject={projectId} close={close} save={(record) => saveRecord('orders', record, 'Purchase order added')} />}
+      {dialog?.type === 'shipment' && <ShipmentForm order={dialog.order} orders={projectOrders} close={close} save={(record) => saveRecord('shipments', record, 'تم التحويل لتقرير الشحنات · Added to shipments')} />}
+      {dialog?.type === 'rates' && <ExchangeRates rates={rates} close={close} save={(nextRates) => {
+        if (changeData((current) => ({ ...current, rates: nextRates }))) { close(); notify('Exchange rates saved.'); }
+      }} />}
+      {dialog?.type === 'follow-ups' && <FollowUps order={dialog.order} orders={followUps} projects={projects} close={close} recordContact={recordFollowUp} notify={notify}
+        saveEmail={(ids, email) => {
+          if (updateOrders((list) => list.map((order) => ids.includes(order.id) ? { ...order, supplierEmail: email } : order))) notify(`Email saved to ${ids.length} PO${ids.length === 1 ? '' : 's'}`);
+        }} />}
+      {dialog?.type === 'report' && <WeeklyReport projects={projects} orders={orders} rates={rates} projectId={reportProjectId || project?.id}
+        chooseProject={setReportProjectId} close={close}
+        saveProjectDetails={(id, patch) => changeData((current) => ({ ...current, projects: current.projects.map((item) => item.id === id ? { ...item, ...patch } : item) }))}
+        recordReport={(id) => changeData((current) => ({
+          ...current, projects: current.projects.map((item) => item.id === id ? { ...item, lastReportSent: toISODate(todayUTC()) } : item),
+        }))} />}
+      {dialog?.type === 'remove' && <Dialog title="Delete record · حذف السجل" close={close}>
+        <p className="mb-4">Delete {dialog.record.shipmentNo || dialog.record.poNumber}?</p>
+        <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={close}>Cancel · إلغاء</button><button type="button" className="btn btn-accent" onClick={removeRecord}>Delete · حذف</button></div>
+      </Dialog>}
+      {dialog?.type === 'help' && <HelpDialog close={close} />}
+      {dialog?.type === 'install' && <InstallDialog close={close} installEvent={installEvent} onInstall={async () => {
+        await installEvent.prompt();
+        setInstallEvent(null);
+        close();
+      }} notify={notify} />}
+    </div>
+    </ProcLangCtx.Provider>
+  );
+}
