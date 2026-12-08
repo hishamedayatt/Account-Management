@@ -2,23 +2,27 @@ const assert = require('node:assert/strict');
 const { randomBytes } = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 const net = require('node:net');
+const { resolve } = require('node:path');
 const { test } = require('node:test');
-const { createClient } = require('../src/lib/db/createClient.cjs');
+const frontendDir = resolve(__dirname, '..');
+const backendDir = resolve(process.env.PORTAL_BACKEND_DIR || resolve(frontendDir, '../washnah-backend'));
+const { createClient } = require(resolve(backendDir, 'src/lib/db/createClient.cjs'));
 
 function command(module, args, extra = {}) {
-  const result = spawnSync(process.execPath, [require.resolve(module), ...args], {
-    env: { ...process.env, ...extra }, encoding: 'utf8', windowsHide: true,
+  const result = spawnSync(process.execPath, [require.resolve(module, { paths: [backendDir] }), ...args], {
+    cwd: backendDir, env: { ...process.env, ...extra }, encoding: 'utf8', windowsHide: true,
   });
   assert.equal(result.status, 0, result.stderr);
 }
 
-async function startServer(t) {
+async function startServer(t, cwd, readyPath, env) {
   const socket = net.createServer();
   await new Promise(resolve => socket.listen(0, '127.0.0.1', resolve));
   const port = socket.address().port;
   await new Promise(resolve => socket.close(resolve));
-  const child = spawn(process.execPath, [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', String(port)],
-    { env: { ...process.env, NODE_ENV: 'production' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const next = require.resolve('next/dist/bin/next', { paths: [cwd] });
+  const child = spawn(process.execPath, [next, 'start', '-H', '127.0.0.1', '-p', String(port)],
+    { cwd, env: { ...env, NODE_ENV: 'production' }, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   let logs = '';
   child.stdout.on('data', data => logs += data);
   child.stderr.on('data', data => logs += data);
@@ -32,7 +36,7 @@ async function startServer(t) {
   const base = 'http://127.0.0.1:' + port;
   for (let i = 0; i < 100; i++) {
     if (child.exitCode !== null) throw new Error('Production server exited: ' + logs.slice(-1200));
-    if (await fetch(base + '/login').then(r => r.ok).catch(() => false)) return base;
+    if (await fetch(base + readyPath).then(r => r.status < 500).catch(() => false)) return base;
     await new Promise(resolve => setTimeout(resolve, 150));
   }
   throw new Error('Production server timed out');
@@ -51,7 +55,11 @@ test('production portal permissions, initialization and concurrent saves', async
     try { await db.$executeRawUnsafe('DROP SCHEMA "' + schema + '" CASCADE'); }
     finally { await db.$disconnect(); }
   });
-  const base = await startServer(t);
+  const backend = await startServer(t, backendDir, '/api/auth/me', process.env);
+  const frontendEnv = { ...process.env, BACKEND_URL: backend };
+  delete frontendEnv.DATABASE_URL;
+  delete frontendEnv.SESSION_SECRET;
+  const base = await startServer(t, frontendDir, '/login', frontendEnv);
   const health = await fetch(base + '/api/health');
   assert.equal(health.status, 503);
   assert.deepEqual(await health.json(), { ok: false, database: 'unavailable' });
@@ -60,7 +68,7 @@ test('production portal permissions, initialization and concurrent saves', async
 
   const password = randomBytes(18).toString('hex');
   const admin = 'admin@qa.invalid';
-  command('../prisma/create-admin.cjs', [], { ADMIN_NAME:'QA', ADMIN_EMAIL:admin, ADMIN_PASSWORD:password });
+  command(resolve(backendDir, 'prisma/create-admin.cjs'), [], { ADMIN_NAME:'QA', ADMIN_EMAIL:admin, ADMIN_PASSWORD:password });
   const send = (route, method, cookie, body) => fetch(base + route, {
     method, redirect:'manual', headers:{ 'Content-Type':'application/json', cookie:cookie || '' },
     body:body === undefined ? undefined : JSON.stringify(body),
@@ -73,7 +81,10 @@ test('production portal permissions, initialization and concurrent saves', async
   async function login(email) {
     const response = await send('/api/auth/login','POST',null,{ username:email,password });
     assert.equal(response.status,200);
-    return response.headers.get('set-cookie').split(';')[0];
+    const cookie = response.headers.get('set-cookie');
+    assert.match(cookie, /HttpOnly/i);
+    assert.match(cookie, /Secure/i);
+    return cookie.split(';')[0];
   }
   const adminCookie = await login(admin);
   const add = (role) => check('/api/users','POST',201,adminCookie,{ name:role,email:role+'@qa.invalid',password,department:'QA',role });
@@ -83,6 +94,12 @@ test('production portal permissions, initialization and concurrent saves', async
   const finance = await login('finance@qa.invalid');
   const procurement = await login('procurement@qa.invalid');
   const viewer = await login('viewer@qa.invalid');
+  assert.equal((await send('/accounts','GET',finance)).status,200);
+  assert.equal((await send('/procurement','GET',procurement)).status,200);
+  const directWrite = await fetch(backend + '/api/accounts', {
+    method: 'POST', headers: { cookie: viewer, 'Content-Type': 'application/json' }, body: '{}',
+  });
+  assert.equal(directWrite.status,403);
   assert.equal((await check('/api/accounts','GET',200,finance)).empty,true);
   assert.equal((await check('/api/procurement','GET',200,procurement)).empty,true);
   const importPath = '/api/admin/finance-import';

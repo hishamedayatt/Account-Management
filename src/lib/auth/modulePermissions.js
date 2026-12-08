@@ -1,14 +1,9 @@
 import { cookies } from 'next/headers';
-import { SESSION_COOKIE } from './session';
-import { currentSession } from './currentSession';
-import { canAccessModule, canWriteModule } from './rbac';
+import { canWriteModule } from './rbac';
+import { getBackendSession, SESSION_COOKIE } from '@/lib/backend';
 
-async function moduleAccess(moduleName, check) {
-  const { user, status } = await currentSession((await cookies()).get(SESSION_COOKIE)?.value);
-  if (!user) return { allowed: false, status };
-  const allowed = check(user.role, moduleName);
-  return { allowed, status: allowed ? 200 : 403 };
+export async function dashboardWriteAccess(moduleName) {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const { user } = await getBackendSession(token);
+  return { allowed: Boolean(user && canWriteModule(user.role, moduleName)) };
 }
-
-export const dashboardWriteAccess = (moduleName) => moduleAccess(moduleName, canWriteModule);
-export const dashboardReadAccess = (moduleName) => moduleAccess(moduleName, canAccessModule);
