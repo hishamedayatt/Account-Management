@@ -1,3 +1,4 @@
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useEffect, useLang, useRef } from '../translations';
 import { reports as accountsReports } from '../reports/reports';
 import {
@@ -15,14 +16,15 @@ import {
 
 function ReportsSection(p) {
   const language = useLang();
+  const canWrite = useDashboardWriteAccess();
   const ref = useRef(null),
     st = p.store;
   useEffect(() => {
     const W = accountsReports;
     if (!ref.current || !W) return;
-    W.mount(ref.current, language);
+    W.mount(ref.current, language, canWrite);
     return () => W.unmount();
-  }, [language]);
+  }, [language, canWrite]);
   useEffect(() => {
     const W = accountsReports;
     W &&
@@ -48,7 +50,7 @@ function ReportsSection(p) {
           entName,
         },
       });
-  }, [language, p.guarantees, p.liabilities, p.accounts, p.invoices, p.meta, st.mode]);
+  }, [language, canWrite, p.guarantees, p.liabilities, p.accounts, p.invoices, p.meta, st.mode]);
   return (
     <section id={'reports'} className={'min-w-0'}>
       <div ref={ref} />

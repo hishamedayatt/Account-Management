@@ -2,11 +2,12 @@ function documentSnapshot(id, value) {
   return { id, exists: value !== undefined, data: () => structuredClone(value) };
 }
 
-export function createBrowserDatabase(key, seed) {
+export function createBrowserDatabase(key, seed, { canWrite = false, persist } = {}) {
+  let snapshot = seed;
   const listeners = new Set();
   const read = () => {
-    const stored = localStorage.getItem(key);
-    return stored ? JSON.parse(stored) : structuredClone(seed);
+    const stored = key && localStorage.getItem(key);
+    return stored ? JSON.parse(stored) : structuredClone(snapshot);
   };
 
   function subscribe(callback, onError) {
@@ -18,7 +19,7 @@ export function createBrowserDatabase(key, seed) {
       if (event.key === key || event.key === null) publish();
     };
     listeners.add(publish);
-    window.addEventListener('storage', onStorage);
+    if (key) window.addEventListener('storage', onStorage);
     publish();
     return () => {
       listeners.delete(publish);
@@ -26,10 +27,17 @@ export function createBrowserDatabase(key, seed) {
     };
   }
 
-  function change(mutate) {
+  async function change(action, collection, docId, data) {
+    if (!canWrite) throw new Error('Read-only access');
+    if (persist) await persist({ action, collection, docId, data });
     const state = read();
-    mutate(state);
-    localStorage.setItem(key, JSON.stringify(state));
+    if (action === 'delete') {
+      if (state[collection]) delete state[collection][docId];
+    } else {
+      (state[collection] ??= {})[docId] = structuredClone(data);
+    }
+    if (key) localStorage.setItem(key, JSON.stringify(state));
+    else snapshot = state;
     listeners.forEach((publish) => publish());
   }
 
@@ -37,13 +45,13 @@ export function createBrowserDatabase(key, seed) {
     return {
       onSnapshot: (callback, onError) =>
         subscribe((state) => callback(documentSnapshot(id, state[path]?.[id])), onError),
-      set: async (value) => change((state) => { (state[path] ??= {})[id] = value; }),
-      delete: async () => change((state) => { if (state[path]) delete state[path][id]; }),
+      set: (value) => change('set', path, id, value),
+      delete: () => change('delete', path, id),
     };
   }
 
   return {
-    local: true,
+    local: Boolean(key),
     collection: (path) => ({
       doc: (id) => document(path, id),
       onSnapshot: (callback, onError) => subscribe((state) => callback({

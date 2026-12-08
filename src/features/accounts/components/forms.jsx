@@ -1,3 +1,4 @@
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useEffect, useLang, useMemo, useRef, useState, useT } from '../translations';
 import {
   DEPTS,
@@ -459,6 +460,7 @@ function InvoiceForm({ initial: e, invoices: t, onSave: s, onCancel: o }) {
 }
 
 function GAttachField({ value: v, onChange: oc }) {
+  const canWrite = useDashboardWriteAccess();
   const ar = useLang() === 'ar',
     [busy, setBusy] = useState(!1),
     [err, setErr] = useState(''),
@@ -467,14 +469,14 @@ function GAttachField({ value: v, onChange: oc }) {
   useEffect(() => {
     let c = !1;
     gAssets().then((a) => {
-      c || setOk(!!a);
+      c || setOk(canWrite && !!a);
     });
     return () => {
       c = !0;
     };
-  }, []);
+  }, [canWrite]);
   const pick = async (f) => {
-    if (!f) return;
+    if (!canWrite || !f) return;
     setErr('');
     if (f.size > 20 * 1024 * 1024) {
       setErr(ar ? 'الحد الأقصى 20 ميجابايت' : 'Max 20 MB');

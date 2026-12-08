@@ -2539,7 +2539,9 @@ try {
 } catch (e) {
   S = {};
 }
+let editsAllowed = false;
 function save() {
+  if (!editsAllowed) return false;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
     return true;
@@ -2677,6 +2679,7 @@ function tableInput(tb, rows) {
   return `<fieldset><legend>${tb.t}</legend><div class="tblwrap"><table class="in ${tb.wide ? 'wide' : ''}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${tb.fixed ? '' : reportText`<button type="button" class="addrow" data-add="${tb.k}">إضافة صف</button>`}</fieldset>`;
 }
 function readInputs(r) {
+  if (!editsAllowed) return;
   const d = getData(r);
   root.querySelectorAll('[data-f]').forEach((el) => {
     d.f[el.dataset.f] = el.value;
@@ -2729,8 +2732,15 @@ function open(id, scroll) {
   renderOut(r, false);
   if (scroll) hostEl.scrollIntoView({ block: 'start' });
 }
+function lockReportInputs(container) {
+  if (editsAllowed) return;
+  for (const control of container.querySelectorAll('[data-f],[data-t],[data-add],[data-del],[data-g],[data-cap],[data-rate],#reset,#company,#period')) {
+    control.disabled = true;
+  }
+}
 function bindInputs(r) {
   const m = $('#main');
+  lockReportInputs(m);
   m.querySelectorAll('input.num').forEach((el) =>
     el.addEventListener('blur', () => {
       el.value = fmtIn(el.value);
@@ -2745,6 +2755,7 @@ function bindInputs(r) {
   m.querySelectorAll('[data-add]').forEach((b) =>
     b.addEventListener('click', () => {
       readInputs(r);
+      if (!editsAllowed) return;
       const tb = r.tables.find((x) => x.k === b.dataset.add);
       const row = Object.fromEntries(
         tb.cols.map((c) => [c.k, c.t === 'num' ? 0 : c.t === 'sel' ? c.o[0] : '']),
@@ -2757,6 +2768,7 @@ function bindInputs(r) {
   m.querySelectorAll('[data-del]').forEach((b) =>
     b.addEventListener('click', () => {
       readInputs(r);
+      if (!editsAllowed) return;
       getData(r).t[b.dataset.del].splice(+b.dataset.r, 1);
       save();
       open(r.id, false);
@@ -2782,6 +2794,7 @@ function bindInputs(r) {
     }, 300);
   });
   $('#reset').addEventListener('click', () => {
+    if (!editsAllowed) return;
     S[r.id] = defaults(r);
     save();
     open(r.id, false);
@@ -3437,6 +3450,7 @@ function bindLive(r) {
   );
   box.addEventListener('change', (e) => {
     const el = e.target;
+    if (!editsAllowed && el.id !== 'lgFilter') return;
     if (el.dataset.g) saveLg(el);
     else if (el.dataset.cap !== undefined) saveCap(el);
     else if (el.dataset.rate !== undefined) {
@@ -3448,6 +3462,7 @@ function bindLive(r) {
     } else if (el.id === 'lgFilter') {
       lgFilter = el.value;
       root.getElementById('lgBody').innerHTML = lgRowsHtml();
+      lockReportInputs(root.getElementById('lgBody'));
     }
   });
   const sr = root.getElementById('lgSearch');
@@ -3455,6 +3470,7 @@ function bindLive(r) {
     sr.addEventListener('input', () => {
       lgSearch = sr.value;
       root.getElementById('lgBody').innerHTML = lgRowsHtml();
+      lockReportInputs(root.getElementById('lgBody'));
     });
   box.addEventListener('focusout', () => {
     setTimeout(() => {
@@ -3476,6 +3492,7 @@ function refreshLiveBox() {
   const scrollEl = box.querySelector('.tblwrap.lg'),
     st = scrollEl ? scrollEl.scrollTop : 0;
   box.innerHTML = liveBoxHtml();
+  lockReportInputs(box);
   bindLive(r);
   const s2 = box.querySelector('.tblwrap.lg');
   if (s2) s2.scrollTop = st;
@@ -3510,13 +3527,15 @@ function onLiveChanged() {
 
 let mounted = false,
   themeObs = null;
-function mount(host, language) {
+function mount(host, language, canWrite = false) {
+  editsAllowed = canWrite;
   reportLanguage = language === 'en' ? 'en' : 'ar';
   REPORTS = createReports();
   meta = S._meta || { company: reportText('شركة وشنة'), period: reportText('الربع الثاني 2026') };
   hostEl = host;
   root = host.shadowRoot || host.attachShadow({ mode: 'open' });
   root.innerHTML = '<style>' + CSS + '</style>' + reportText(SHELL);
+  lockReportInputs(root);
   const wrap = root.querySelector('.wrap');
   wrap.lang = reportLanguage;
   wrap.dir = reportLanguage === 'ar' ? 'rtl' : 'ltr';
@@ -3525,6 +3544,7 @@ function mount(host, language) {
   $('#period').value = meta.period;
   ['company', 'period'].forEach((id) =>
     $('#' + id).addEventListener('input', (e) => {
+      if (!editsAllowed) return;
       meta[id] = e.target.value;
       S._meta = meta;
       save();

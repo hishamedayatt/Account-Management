@@ -158,7 +158,7 @@ export function FollowUps({ order, ...props }) {
 export function HelpDialog({ close }) {
   return <Dialog title="Setup & Data Persistence" close={close} maxWidth={680} bare>
     <div className="flex flex-col gap-4 p-5 text-[13.5px] leading-relaxed" style={{ color: 'var(--ink-2)' }}>
-      <section><h4 className="mb-1 font-semibold">This page saves your data</h4>Edits, projects, shipments and follow-up dates are stored in this browser.</section>
+      <section><h4 className="mb-1 font-semibold">This page saves your data</h4>Edits, projects, shipments and follow-up dates are saved to the portal database.</section>
       <section><h4 className="mb-1 font-semibold">Payments &amp; Remaining Balance</h4>Mark the advance and up to six subsequent payments as paid. <b>Remaining = Total − Advance (if paid) − payments marked Paid.</b> Unpaid amounts past their due date are flagged.</section>
       <section><h4 className="mb-1 font-semibold">PO Currency · عملة أمر الشراء</h4>Each PO keeps its own currency. Portfolio totals use the SAR equivalent from <b>Exchange Rates</b>.</section>
       <section><h4 className="mb-1 font-semibold">Estimated Delivery Date</h4>Advance/PO Date and Delivery Terms determine the calculated date. Enter a manual date to override it and clear that field to use the calculated date again.</section>

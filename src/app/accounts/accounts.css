@@ -4,9 +4,11 @@ html:has(.accounts-route) {
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
 html:has(.accounts-route) {
   scroll-padding-top: env(safe-area-inset-top, 0px);
 }
+
 html:has(.accounts-route) body {
   margin: 0;
   padding: 0;
@@ -17,9 +19,11 @@ html:has(.accounts-route) body {
   background: #fff;
   color: #000;
 }
+
 html:has(.accounts-route) img {
   max-width: 100%;
 }
+
 html:has(.accounts-route) [hidden]:not([hidden='until-found' i]) {
   display: none !important;
 }
@@ -27,22 +31,27 @@ html:has(.accounts-route) [hidden]:not([hidden='until-found' i]) {
 html:has(.accounts-route) {
   font-size: 17.5px;
 }
+
 html:has(.accounts-route) body {
   letter-spacing: 0.005em;
 }
+
 html:has(.accounts-route) h1,
 html:has(.accounts-route) h2,
 html:has(.accounts-route) h3,
 html:has(.accounts-route) .font-display {
   letter-spacing: 0;
 }
+
 /* modern cards */
 html:has(.accounts-route) .rounded-lg {
   border-radius: 16px;
 }
+
 html:has(.accounts-route) .rounded-md {
   border-radius: 10px;
 }
+
 html:has(.accounts-route) .bg-surface.border,
 html:has(.accounts-route) .mx-kpi,
 html:has(.accounts-route) .mx-bank,
@@ -51,13 +60,16 @@ html:has(.accounts-route) .xf-stat {
     0 1px 2px rgb(17 22 46/0.05),
     0 10px 28px -16px rgb(17 22 46/0.22);
 }
+
 html:has(.accounts-route) .bg-surface.border {
   border-color: rgb(var(--line) / 0.9);
 }
+
 html:has(.accounts-route) thead.text-xs,
 html:has(.accounts-route) thead .text-xs {
   letter-spacing: 0.01em;
 }
+
 /* page frame */
 html:has(.accounts-route) .wsh-page {
   position: relative;
@@ -68,6 +80,7 @@ html:has(.accounts-route) .wsh-page {
   border-radius: 0;
   background: rgb(var(--surface) / 0.45);
 }
+
 html:has(.accounts-route) .wsh-page::before {
   content: '';
   position: absolute;
@@ -76,15 +89,18 @@ html:has(.accounts-route) .wsh-page::before {
   border-radius: 0;
   background: linear-gradient(90deg, #2a337e 0%, #4a56b8 55%, #842d0f 100%);
 }
+
 @media (max-width: 640px) {
   html:has(.accounts-route) .wsh-page {
     margin: 0 !important;
     border-radius: 0;
   }
+
   html:has(.accounts-route) .wsh-page::before {
     border-radius: 0;
   }
 }
+
 /* header logo */
 html:has(.accounts-route) .wsh-hlogo {
   display: inline-flex;
@@ -97,25 +113,30 @@ html:has(.accounts-route) .wsh-hlogo {
   box-shadow: 0 6px 18px -10px rgb(42 51 126/0.45);
   flex: 0 0 auto;
 }
+
 html:has(.accounts-route) .wsh-hlogo img {
   height: 100%;
   width: auto;
   display: block;
 }
+
 html:has(.accounts-route) .wsh-hsep {
   width: 1px;
   align-self: stretch;
   background: linear-gradient(rgb(var(--line) / 0), rgb(var(--line)), rgb(var(--line) / 0));
 }
+
 @media (max-width: 640px) {
   html:has(.accounts-route) .wsh-hlogo {
     height: 52px;
     padding: 4px 10px;
   }
+
   html:has(.accounts-route) .wsh-hsep {
     display: none;
   }
 }
+
 /* emblem on every section title */
 html:has(.accounts-route) h2.font-display::before,
 html:has(.accounts-route) .mx-head h2::before {
@@ -127,6 +148,7 @@ html:has(.accounts-route) .mx-head h2::before {
   vertical-align: -0.2em;
   background: var(--wsh-mark) center/contain no-repeat;
 }
+
 /* watermark */
 html:has(.accounts-route) .wsh-wm {
   position: fixed;
@@ -137,22 +159,26 @@ html:has(.accounts-route) .wsh-wm {
   z-index: 15;
   overflow: hidden;
 }
+
 html:has(.accounts-route) .wsh-wm img {
   width: min(88vw, 88vh, 1000px);
   height: auto;
   opacity: 0.06;
   user-select: none;
 }
+
 html:has(.accounts-route)[data-theme='dark'] .wsh-wm img {
   filter: brightness(0) invert(1);
   opacity: 0.045;
 }
+
 @media (prefers-color-scheme: dark) {
   html:has(.accounts-route):not([data-theme='light']) .wsh-wm img {
     filter: brightness(0) invert(1);
     opacity: 0.045;
   }
 }
+
 /* footer */
 html:has(.accounts-route) .wsh-foot {
   max-width: 1400px;
@@ -166,24 +192,29 @@ html:has(.accounts-route) .wsh-foot {
   font-size: 15px;
   font-weight: 600;
 }
+
 html:has(.accounts-route) .wsh-foot img {
   height: 28px;
   width: auto;
 }
+
 html:has(.accounts-route) .wsh-foot-s {
   font-weight: 400;
   opacity: 0.8;
 }
+
 html:has(.accounts-route) .wsh-pframe,
 html:has(.accounts-route) .wsh-pfoot {
   display: none;
 }
+
 /* print / PDF reports */
 @media print {
   @page {
     size: A4 landscape;
     margin: 14mm 12mm;
   }
+
   html:has(.accounts-route),
   html:has(.accounts-route):not([data-theme='light']),
   html:has(.accounts-route)[data-theme='dark'] {
@@ -201,17 +232,20 @@ html:has(.accounts-route) .wsh-pfoot {
     --ok: 34 122 58;
     --guar: 79 70 229;
   }
+
   html:has(.accounts-route),
   html:has(.accounts-route) body {
     background: #fff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+
   html:has(.accounts-route) nav,
   html:has(.accounts-route) .wsh-noprint,
   html:has(.accounts-route) .wsh-foot {
     display: none !important;
   }
+
   html:has(.accounts-route) .wsh-page {
     margin: 0 !important;
     border: 0;
@@ -219,20 +253,24 @@ html:has(.accounts-route) .wsh-pfoot {
     background: none;
     padding-top: 4mm !important;
   }
+
   html:has(.accounts-route) .wsh-page::before {
     display: none;
   }
+
   html:has(.accounts-route) .bg-surface.border,
   html:has(.accounts-route) .mx-kpi,
   html:has(.accounts-route) .mx-bank {
     box-shadow: none;
     break-inside: avoid;
   }
+
   html:has(.accounts-route) .wsh-wm img {
     opacity: 0.07;
     filter: none !important;
     width: 80%;
   }
+
   html:has(.accounts-route) .wsh-pframe {
     display: block;
     position: fixed;
@@ -242,6 +280,7 @@ html:has(.accounts-route) .wsh-pfoot {
     pointer-events: none;
     z-index: 16;
   }
+
   html:has(.accounts-route) .wsh-pframe::before {
     content: '';
     position: absolute;
@@ -249,6 +288,7 @@ html:has(.accounts-route) .wsh-pfoot {
     border: 1px solid #842d0f55;
     border-radius: 8px;
   }
+
   html:has(.accounts-route) .wsh-pfoot {
     display: flex;
     position: fixed;
@@ -261,6 +301,7 @@ html:has(.accounts-route) .wsh-pfoot {
     color: #2a337e;
     z-index: 16;
   }
+
   html:has(.accounts-route) .wsh-pfoot img {
     height: 14px;
     width: auto;
@@ -280,22 +321,27 @@ html:has(.accounts-route) .tn-dept {
   background: rgb(var(--muted) / 0.12);
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .tn-d-env {
   background: rgb(var(--ok) / 0.14);
   color: rgb(var(--ok));
 }
+
 html:has(.accounts-route) .tn-d-prj {
   background: rgb(var(--accent) / 0.13);
   color: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .tn-d-om {
   background: rgb(var(--warn) / 0.15);
   color: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .tn-d-all {
   background: rgb(var(--ink) / 0.08);
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .tn-top {
   display: flex;
   flex-wrap: wrap;
@@ -303,6 +349,7 @@ html:has(.accounts-route) .tn-top {
   justify-content: space-between;
   gap: 10px;
 }
+
 html:has(.accounts-route) .tn-seg {
   align-self: flex-start;
   display: inline-flex;
@@ -312,6 +359,7 @@ html:has(.accounts-route) .tn-seg {
   overflow: hidden;
   background: rgb(var(--surface));
 }
+
 html:has(.accounts-route) .tn-seg button {
   display: inline-flex;
   align-items: center;
@@ -323,17 +371,21 @@ html:has(.accounts-route) .tn-seg button {
   background: transparent;
   cursor: pointer;
 }
-html:has(.accounts-route) .tn-seg button + button {
+
+html:has(.accounts-route) .tn-seg button+button {
   border-inline-start: 1px solid rgb(var(--line));
 }
+
 html:has(.accounts-route) .tn-seg button:hover {
   background: rgb(var(--surface2));
 }
+
 html:has(.accounts-route) .tn-seg button.on {
   background: rgb(var(--accent) / 0.12);
   color: rgb(var(--accent));
   font-weight: 600;
 }
+
 html:has(.accounts-route) .tn-seg button:focus-visible,
 html:has(.accounts-route) .tn-dcard:focus-visible,
 html:has(.accounts-route) .tn-kpi:focus-visible,
@@ -344,10 +396,12 @@ html:has(.accounts-route) .tn-opt:focus-visible {
   outline: 2px solid rgb(var(--accent));
   outline-offset: 2px;
 }
+
 html:has(.accounts-route) .tn-seg-lg button {
   padding: 9px 16px;
   font-size: 14px;
 }
+
 html:has(.accounts-route) .tn-cnt {
   display: inline-block;
   min-width: 20px;
@@ -358,6 +412,7 @@ html:has(.accounts-route) .tn-cnt {
   font-weight: 600;
   text-align: center;
 }
+
 html:has(.accounts-route) .tn-alert {
   display: flex;
   align-items: center;
@@ -370,21 +425,25 @@ html:has(.accounts-route) .tn-alert {
   border: 1px solid rgb(var(--crit) / 0.25);
   font-size: 13.5px;
 }
+
 html:has(.accounts-route) .tn-dcards {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
+
 @media (max-width: 1100px) {
   html:has(.accounts-route) .tn-dcards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
 @media (max-width: 640px) {
   html:has(.accounts-route) .tn-dcards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
 html:has(.accounts-route) .tn-dcard {
   display: flex;
   flex-direction: column;
@@ -398,38 +457,46 @@ html:has(.accounts-route) .tn-dcard {
   cursor: pointer;
   min-width: 0;
 }
+
 html:has(.accounts-route) .tn-dcard:hover {
   border-color: rgb(var(--accent) / 0.45);
 }
+
 html:has(.accounts-route) .tn-dcard.on {
   border-color: rgb(var(--accent));
   box-shadow: 0 0 0 3px rgb(var(--accent) / 0.15);
 }
+
 html:has(.accounts-route) .tn-dcard-v {
   font-size: 20px;
   font-weight: 700;
   color: rgb(var(--ink));
   line-height: 1.1;
 }
+
 html:has(.accounts-route) .tn-dcard-v small {
   font-size: 12px;
   font-weight: 500;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .tn-dcard-s {
   font-size: 11.5px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .tn-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
+
 @media (max-width: 900px) {
   html:has(.accounts-route) .tn-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
 html:has(.accounts-route) .tn-kpi {
   display: flex;
   flex-direction: column;
@@ -443,34 +510,42 @@ html:has(.accounts-route) .tn-kpi {
   cursor: pointer;
   min-width: 0;
 }
+
 html:has(.accounts-route) .tn-kpi:hover {
   border-color: rgb(var(--accent) / 0.45);
 }
+
 html:has(.accounts-route) .tn-kpi.on {
   border-color: rgb(var(--accent));
   box-shadow: 0 0 0 3px rgb(var(--accent) / 0.15);
 }
+
 html:has(.accounts-route) .tn-kpi-l {
   font-size: 12px;
   color: rgb(var(--muted));
   font-weight: 500;
 }
+
 html:has(.accounts-route) .tn-kpi-v {
   font-size: 21px;
   font-weight: 700;
   color: rgb(var(--ink));
   line-height: 1.2;
 }
+
 html:has(.accounts-route) .tn-kpi-v.text-crit {
   color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .tn-kpi-v.text-warn {
   color: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .tn-kpi-s {
   font-size: 11.5px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .tn-bar {
   display: flex;
   height: 12px;
@@ -478,55 +553,69 @@ html:has(.accounts-route) .tn-bar {
   overflow: hidden;
   gap: 2px;
 }
+
 html:has(.accounts-route) .tn-bar button {
   border: 0;
   padding: 0;
   cursor: pointer;
   min-width: 6px;
 }
+
 html:has(.accounts-route) .tn-bar button.dim {
   opacity: 0.28;
 }
+
 html:has(.accounts-route) .tn-g-new {
   background: rgb(var(--accent) / 0.16);
   color: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .tn-g-eval {
   background: rgb(var(--guar) / 0.16);
   color: rgb(var(--guar));
 }
+
 html:has(.accounts-route) .tn-g-award {
   background: rgb(var(--warn) / 0.18);
   color: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .tn-g-lost {
   background: rgb(var(--muted) / 0.16);
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .tn-g-cancel {
   background: rgb(var(--crit) / 0.13);
   color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .tn-g-ns {
   background: transparent;
   color: rgb(var(--muted));
   box-shadow: inset 0 0 0 1px rgb(var(--line));
 }
+
 html:has(.accounts-route) .tn-bar .tn-g-new {
   background: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .tn-bar .tn-g-eval {
   background: rgb(var(--guar));
 }
+
 html:has(.accounts-route) .tn-bar .tn-g-award {
   background: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .tn-bar .tn-g-lost {
   background: rgb(var(--muted) / 0.55);
 }
+
 html:has(.accounts-route) .tn-bar .tn-g-cancel {
   background: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .tn-chip {
   display: inline-flex;
   align-items: center;
@@ -539,53 +628,67 @@ html:has(.accounts-route) .tn-chip {
   color: rgb(var(--ink));
   cursor: pointer;
 }
+
 html:has(.accounts-route) .tn-chip b {
   font-weight: 700;
 }
+
 html:has(.accounts-route) .tn-chip.on {
   border-color: rgb(var(--accent));
   background: rgb(var(--accent) / 0.1);
   color: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .tn-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
 }
+
 html:has(.accounts-route) .tn-dot.tn-g-new {
   background: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .tn-dot.tn-g-eval {
   background: rgb(var(--guar));
 }
+
 html:has(.accounts-route) .tn-dot.tn-g-award {
   background: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .tn-dot.tn-g-lost {
   background: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .tn-dot.tn-g-cancel {
   background: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .tn-table th {
   padding: 10px 12px;
   font-weight: 500;
   text-align: start;
 }
+
 html:has(.accounts-route) .tn-table td {
   padding: 9px 12px;
   vertical-align: top;
 }
+
 html:has(.accounts-route) .tn-row {
   cursor: pointer;
 }
+
 html:has(.accounts-route) .tn-row:hover,
 html:has(.accounts-route) .tn-row.open {
   background: rgb(var(--surface2) / 0.6);
 }
+
 html:has(.accounts-route) .tn-name {
   max-width: 420px;
 }
+
 html:has(.accounts-route) .tn-note {
   max-width: 320px;
   display: -webkit-box;
@@ -593,6 +696,7 @@ html:has(.accounts-route) .tn-note {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
 html:has(.accounts-route) .tn-pill {
   display: inline-flex;
   align-items: center;
@@ -603,10 +707,12 @@ html:has(.accounts-route) .tn-pill {
   white-space: nowrap;
   margin-inline-end: 4px;
 }
+
 html:has(.accounts-route) .tn-detrow td {
   padding: 0 12px 12px;
   background: rgb(var(--surface2) / 0.6);
 }
+
 html:has(.accounts-route) .tn-det {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -617,30 +723,36 @@ html:has(.accounts-route) .tn-det {
   border: 1px solid rgb(var(--line));
   font-size: 13px;
 }
+
 @media (max-width: 700px) {
   html:has(.accounts-route) .tn-det {
     grid-template-columns: 1fr;
   }
 }
+
 html:has(.accounts-route) .tn-k {
   font-size: 11.5px;
   color: rgb(var(--muted));
   margin-top: 8px;
 }
+
 html:has(.accounts-route) .tn-k:first-child {
   margin-top: 0;
 }
+
 html:has(.accounts-route) .tn-acts {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
 }
+
 html:has(.accounts-route) .tn-optrow {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
+
 html:has(.accounts-route) .tn-opt {
   display: inline-flex;
   align-items: center;
@@ -650,10 +762,12 @@ html:has(.accounts-route) .tn-opt {
   background: rgb(var(--surface));
   cursor: pointer;
 }
+
 html:has(.accounts-route) .tn-opt.on {
   border-color: rgb(var(--accent));
   box-shadow: 0 0 0 3px rgb(var(--accent) / 0.15);
 }
+
 html:has(.accounts-route) .tn-sug {
   margin-top: 6px;
   font-size: 12px;
@@ -666,6 +780,7 @@ html:has(.accounts-route) .tn-sug {
   text-underline-offset: 3px;
   align-self: flex-start;
 }
+
 html:has(.accounts-route) .tn-testbar {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
@@ -688,17 +803,20 @@ html:has(.accounts-route) .tn-bk {
   gap: 6px;
   margin-bottom: 3px;
 }
+
 html:has(.accounts-route) .tn-bno {
   font-size: 10.5px;
   color: rgb(var(--muted));
   font-family: ui-monospace, monospace;
 }
+
 html:has(.accounts-route) .tn-formsec {
   border: 1px solid rgb(var(--line));
   border-radius: 12px;
   padding: 12px 14px;
   background: rgb(var(--surface2) / 0.4);
 }
+
 html:has(.accounts-route) .tn-formsec-t {
   display: flex;
   align-items: center;
@@ -708,6 +826,7 @@ html:has(.accounts-route) .tn-formsec-t {
   margin-bottom: 10px;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .tn-acts-end {
   justify-content: flex-end;
   border-top: 1px solid rgb(var(--line));
@@ -715,6 +834,7 @@ html:has(.accounts-route) .tn-acts-end {
   margin-top: 14px;
   grid-column: 1/-1;
 }
+
 html:has(.accounts-route) .tn-glink {
   display: flex;
   align-items: center;
@@ -728,6 +848,7 @@ html:has(.accounts-route) .tn-glink {
   cursor: pointer;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .tn-glink:hover {
   text-decoration: underline;
 }
@@ -739,11 +860,13 @@ html:has(.accounts-route) .cd-sum {
   gap: 10px;
   padding: 14px 16px 0;
 }
+
 @media (max-width: 900px) {
   html:has(.accounts-route) .cd-sum {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
 html:has(.accounts-route) .cd-s {
   display: flex;
   flex-direction: column;
@@ -754,15 +877,18 @@ html:has(.accounts-route) .cd-s {
   background: rgb(var(--surface2) / 0.5);
   min-width: 0;
 }
+
 html:has(.accounts-route) .cd-s span {
   font-size: 12px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .cd-s b {
   font-size: 19px;
   font-weight: 800;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .cd-s small {
   font-size: 11.5px;
   color: rgb(var(--muted));
@@ -770,12 +896,15 @@ html:has(.accounts-route) .cd-s small {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 html:has(.accounts-route) .cd-s b.t-crit {
   color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .cd-s b.t-warn {
   color: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .cd-filters {
   display: flex;
   flex-wrap: wrap;
@@ -784,11 +913,13 @@ html:has(.accounts-route) .cd-filters {
   gap: 10px;
   padding: 14px 16px 0;
 }
+
 html:has(.accounts-route) .cd-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
+
 html:has(.accounts-route) .cd-chip {
   --tc: var(--accent);
   display: inline-flex;
@@ -802,17 +933,20 @@ html:has(.accounts-route) .cd-chip {
   color: rgb(var(--ink));
   cursor: pointer;
 }
+
 html:has(.accounts-route) .cd-chip.on {
   border-color: rgb(var(--tc));
   background: rgb(var(--tc) / 0.1);
   color: rgb(var(--tc));
   font-weight: 700;
 }
+
 html:has(.accounts-route) .cd-chip:focus-visible,
 html:has(.accounts-route) .cd-btn:focus-visible {
   outline: 2px solid rgb(var(--accent));
   outline-offset: 2px;
 }
+
 html:has(.accounts-route) .cd-cnt {
   min-width: 20px;
   padding: 0 6px;
@@ -822,16 +956,19 @@ html:has(.accounts-route) .cd-cnt {
   font-weight: 700;
   text-align: center;
 }
+
 html:has(.accounts-route) .cd-sel {
   max-width: 240px;
   width: auto;
 }
+
 html:has(.accounts-route) .cd-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 14px;
   padding: 16px;
 }
+
 html:has(.accounts-route) .cd-card {
   --tc: var(--ok);
   display: flex;
@@ -847,15 +984,19 @@ html:has(.accounts-route) .cd-card {
     0 10px 28px -16px rgb(17 22 46/0.22);
   min-width: 0;
 }
+
 html:has(.accounts-route) .cd-crit {
   --tc: var(--crit);
 }
+
 html:has(.accounts-route) .cd-warn {
   --tc: var(--warn);
 }
+
 html:has(.accounts-route) .cd-ok {
   --tc: var(--ok);
 }
+
 html:has(.accounts-route) .cd-lab {
   display: flex;
   align-items: center;
@@ -864,6 +1005,7 @@ html:has(.accounts-route) .cd-lab {
   font-weight: 700;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .cd-dot {
   width: 9px;
   height: 9px;
@@ -872,24 +1014,29 @@ html:has(.accounts-route) .cd-dot {
   box-shadow: 0 0 0 3px rgb(var(--tc) / 0.2);
   flex: 0 0 auto;
 }
+
 html:has(.accounts-route) .cd-crit .cd-lab .cd-dot {
   animation: cdpulse 1.4s ease-in-out infinite;
 }
+
 @keyframes cdpulse {
   50% {
     box-shadow: 0 0 0 6px rgb(var(--tc) / 0.05);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   html:has(.accounts-route) .cd-crit .cd-lab .cd-dot {
     animation: none;
   }
 }
+
 html:has(.accounts-route) .cd-boxes {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
+
 html:has(.accounts-route) .cd-box {
   display: flex;
   flex-direction: column;
@@ -900,6 +1047,7 @@ html:has(.accounts-route) .cd-box {
   border: 1px solid rgb(var(--tc) / 0.3);
   background: linear-gradient(180deg, rgb(var(--tc) / 0.03), rgb(var(--tc) / 0.11));
 }
+
 html:has(.accounts-route) .cd-n {
   font-size: 23px;
   font-weight: 800;
@@ -908,10 +1056,12 @@ html:has(.accounts-route) .cd-n {
   font-variant-numeric: tabular-nums;
   direction: ltr;
 }
+
 html:has(.accounts-route) .cd-u {
   font-size: 10.5px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .cd-ref {
   align-self: flex-end;
   font-size: 11.5px;
@@ -919,28 +1069,33 @@ html:has(.accounts-route) .cd-ref {
   color: rgb(var(--muted));
   font-family: ui-monospace, monospace;
 }
+
 html:has(.accounts-route) .cd-ttl {
   font-size: 16.5px;
   font-weight: 800;
   line-height: 1.45;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .cd-sub {
   font-size: 12.5px;
   color: rgb(var(--muted));
   margin-top: -6px;
 }
+
 html:has(.accounts-route) .cd-prog {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
 html:has(.accounts-route) .cd-ring {
   position: relative;
   width: 60px;
   height: 60px;
   flex: 0 0 auto;
 }
+
 html:has(.accounts-route) .cd-ring-v {
   position: absolute;
   inset: 0;
@@ -950,6 +1105,7 @@ html:has(.accounts-route) .cd-ring-v {
   font-weight: 800;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .cd-prog-b {
   flex: 1;
   min-width: 0;
@@ -957,6 +1113,7 @@ html:has(.accounts-route) .cd-prog-b {
   flex-direction: column;
   gap: 5px;
 }
+
 html:has(.accounts-route) .cd-row {
   display: flex;
   justify-content: space-between;
@@ -965,16 +1122,19 @@ html:has(.accounts-route) .cd-row {
   font-size: 12px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .cd-row b {
   color: rgb(var(--ink));
   font-variant-numeric: tabular-nums;
 }
+
 html:has(.accounts-route) .cd-bar {
   height: 6px;
   border-radius: 999px;
   background: rgb(var(--line));
   overflow: hidden;
 }
+
 html:has(.accounts-route) .cd-bar i {
   display: block;
   height: 100%;
@@ -982,6 +1142,7 @@ html:has(.accounts-route) .cd-bar i {
   background: rgb(var(--tc));
   transition: width 0.6s;
 }
+
 html:has(.accounts-route) .cd-st {
   display: inline-flex;
   align-items: center;
@@ -989,19 +1150,23 @@ html:has(.accounts-route) .cd-st {
   font-weight: 700;
   color: rgb(var(--tc));
 }
+
 html:has(.accounts-route) .cd-dot-s {
   width: 7px;
   height: 7px;
   box-shadow: none;
 }
+
 html:has(.accounts-route) .cd-due {
   font-weight: 700;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .cd-note {
   font-size: 11px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .cd-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1009,9 +1174,11 @@ html:has(.accounts-route) .cd-meta {
   padding-top: 11px;
   border-top: 1px solid rgb(var(--line));
 }
-html:has(.accounts-route) .cd-meta > div:first-child {
+
+html:has(.accounts-route) .cd-meta>div:first-child {
   grid-column: 1/-1;
 }
+
 html:has(.accounts-route) .cd-k {
   display: flex;
   align-items: center;
@@ -1019,6 +1186,7 @@ html:has(.accounts-route) .cd-k {
   font-size: 11.5px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .cd-v {
   font-size: 13px;
   font-weight: 700;
@@ -1026,11 +1194,13 @@ html:has(.accounts-route) .cd-v {
   margin-top: 2px;
   word-break: break-word;
 }
+
 html:has(.accounts-route) .cd-bk {
   display: flex;
   align-items: center;
   gap: 7px;
 }
+
 html:has(.accounts-route) .cd-amt {
   display: flex;
   justify-content: space-between;
@@ -1043,11 +1213,13 @@ html:has(.accounts-route) .cd-amt {
   font-size: 12.5px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .cd-amt b {
   font-size: 17px;
   font-weight: 800;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .cd-btn {
   display: flex;
   align-items: center;
@@ -1063,10 +1235,13 @@ html:has(.accounts-route) .cd-btn {
   font-size: 13.5px;
   cursor: pointer;
 }
+
 html:has(.accounts-route) .cd-btn:hover {
   background: #363d86;
 }
+
 @media print {
+
   html:has(.accounts-route) .cd-btn,
   html:has(.accounts-route) .cd-filters {
     display: none;
@@ -1081,6 +1256,7 @@ html:has(.accounts-route) .al-list {
   flex-direction: column;
   gap: 8px;
 }
+
 html:has(.accounts-route) .al-row {
   --tc: var(--ok);
   display: flex;
@@ -1093,30 +1269,36 @@ html:has(.accounts-route) .al-row {
   border-inline-end: 4px solid rgb(var(--tc));
   background: rgb(var(--surface));
 }
+
 html:has(.accounts-route) .al-main {
   flex: 1 1 220px;
   min-width: 0;
 }
+
 html:has(.accounts-route) .al-t {
   font-weight: 700;
   font-size: 14px;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .al-s {
   font-size: 12px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .al-amt {
   text-align: end;
   font-weight: 800;
   font-size: 14.5px;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .al-d {
   font-size: 11.5px;
   font-weight: 600;
   color: rgb(var(--tc));
 }
+
 html:has(.accounts-route) .al-btn {
   display: inline-flex;
   align-items: center;
@@ -1131,18 +1313,22 @@ html:has(.accounts-route) .al-btn {
   cursor: pointer;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .al-btn:hover {
   background: #363d86;
 }
+
 html:has(.accounts-route) .al-btn:disabled {
   opacity: 0.55;
   cursor: default;
 }
+
 html:has(.accounts-route) .al-btn:focus-visible,
 html:has(.accounts-route) .al-lnk:focus-visible {
   outline: 2px solid rgb(var(--accent));
   outline-offset: 2px;
 }
+
 html:has(.accounts-route) .al-sent {
   display: inline-flex;
   align-items: center;
@@ -1152,6 +1338,7 @@ html:has(.accounts-route) .al-sent {
   color: rgb(var(--ok));
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .al-lnk {
   border: 0;
   background: none;
@@ -1162,6 +1349,7 @@ html:has(.accounts-route) .al-lnk {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
 html:has(.accounts-route) .al-msg {
   display: flex;
   justify-content: space-between;
@@ -1172,21 +1360,25 @@ html:has(.accounts-route) .al-msg {
   border-radius: 12px;
   font-size: 13px;
 }
+
 html:has(.accounts-route) .al-ok {
   background: rgb(var(--ok) / 0.1);
   color: rgb(var(--ok));
   border: 1px solid rgb(var(--ok) / 0.3);
 }
+
 html:has(.accounts-route) .al-err {
   background: rgb(var(--crit) / 0.08);
   color: rgb(var(--crit));
   border: 1px solid rgb(var(--crit) / 0.3);
 }
+
 html:has(.accounts-route) .al-info {
   background: rgb(var(--accent) / 0.07);
   color: rgb(var(--accent));
   border: 1px solid rgb(var(--accent) / 0.25);
 }
+
 html:has(.accounts-route) .al-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1197,11 +1389,13 @@ html:has(.accounts-route) .al-form {
   border: 1px solid rgb(var(--line));
   background: rgb(var(--surface2) / 0.45);
 }
+
 @media (max-width: 700px) {
   html:has(.accounts-route) .al-form {
     grid-template-columns: 1fr;
   }
 }
+
 html:has(.accounts-route) .al-f {
   display: flex;
   flex-direction: column;
@@ -1209,9 +1403,11 @@ html:has(.accounts-route) .al-f {
   font-size: 12.5px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .al-f-s input {
   max-width: 140px;
 }
+
 html:has(.accounts-route) .al-chk {
   grid-column: 1/-1;
   display: flex;
@@ -1220,12 +1416,14 @@ html:has(.accounts-route) .al-chk {
   font-size: 13px;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .al-acts {
   grid-column: 1/-1;
   display: flex;
   justify-content: flex-end;
   gap: 8px;
 }
+
 @media print {
   html:has(.accounts-route) #xf-alerts {
     display: none;
@@ -1242,10 +1440,12 @@ html:has(.accounts-route) .app-hint {
   border: 1px solid rgb(var(--accent) / 0.3);
   background: rgb(var(--accent) / 0.07);
 }
+
 html:has(.accounts-route) .app-hint-ic {
   font-size: 26px;
   line-height: 1;
 }
+
 html:has(.accounts-route) .app-hint-tx {
   flex: 1;
   display: flex;
@@ -1254,10 +1454,12 @@ html:has(.accounts-route) .app-hint-tx {
   font-size: 12.5px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .app-hint-tx b {
   font-size: 14px;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .app-hint-x {
   border: 0;
   background: none;
@@ -1266,10 +1468,12 @@ html:has(.accounts-route) .app-hint-x {
   padding: 6px;
   cursor: pointer;
 }
+
 @media (max-width: 768px) {
   html:has(.accounts-route) body {
     padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
   }
+
   html:has(.accounts-route) nav.app-tabs {
     position: fixed !important;
     top: auto !important;
@@ -1284,12 +1488,14 @@ html:has(.accounts-route) .app-hint-x {
     background: rgb(var(--surface) / 0.96) !important;
     box-shadow: 0 -8px 24px -12px rgb(17 22 46/0.25);
   }
-  html:has(.accounts-route) nav.app-tabs > div {
+
+  html:has(.accounts-route) nav.app-tabs>div {
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px !important;
     overflow: visible !important;
   }
+
   html:has(.accounts-route) nav.app-tabs button {
     position: relative;
     flex-direction: column;
@@ -1303,37 +1509,46 @@ html:has(.accounts-route) .app-hint-x {
     white-space: normal !important;
     text-align: center;
   }
-  html:has(.accounts-route) nav.app-tabs button > span {
+
+  html:has(.accounts-route) nav.app-tabs button>span {
     position: absolute;
     top: 2px;
     inset-inline-end: 6px;
     font-size: 9.5px !important;
     padding: 0 5px !important;
   }
+
   html:has(.accounts-route) nav.app-tabs button svg {
     width: 21px;
     height: 21px;
   }
+
   html:has(.accounts-route) .cd-cards {
     grid-template-columns: 1fr;
     padding: 12px;
   }
+
   html:has(.accounts-route) .cd-n {
     font-size: 21px;
   }
+
   html:has(.accounts-route) .cd-sum {
     gap: 8px;
     padding: 12px 12px 0;
   }
+
   html:has(.accounts-route) .al-row {
     padding: 10px 12px;
   }
+
   html:has(.accounts-route) .al-row .al-btn {
     width: 100%;
     justify-content: center;
   }
 }
+
 @media print {
+
   html:has(.accounts-route) nav.app-tabs,
   html:has(.accounts-route) .app-hint {
     display: none;
@@ -1357,9 +1572,26 @@ html:has(.accounts-route) .hub-back {
   text-decoration: none;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .hub-back:hover {
   background: rgb(var(--surface2));
 }
+
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button:has(svg.lucide-pencil),
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button:has(svg.lucide-trash-2),
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button:has(svg.lucide-plus),
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button:has(svg.lucide-sliders-horizontal),
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button:has(svg.lucide-upload),
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button[title*='Edit'],
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button[title*='Delete'],
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button[title*='تعديل'],
+html:has(.accounts-route) .wsh-page[data-readonly='true'] button[title*='حذف'],
+html:has(.accounts-route) .wsh-page[data-readonly='true'] label:has(input[type='file']) {
+  opacity: 0.4 !important;
+  pointer-events: none !important;
+  cursor: not-allowed !important;
+}
+
 @media print {
   html:has(.accounts-route) .hub-back {
     display: none;
@@ -1380,6 +1612,7 @@ html:has(.accounts-route) {
   --ok: 34 122 58;
   --guar: 79 70 229;
 }
+
 @media (prefers-color-scheme: dark) {
   html:has(.accounts-route):not([data-theme='light']) {
     color-scheme: dark;
@@ -1397,6 +1630,7 @@ html:has(.accounts-route) {
     --guar: 150 140 255;
   }
 }
+
 html:has(.accounts-route)[data-theme='dark'] {
   color-scheme: dark;
   --bg: 11 14 26;
@@ -1412,78 +1646,96 @@ html:has(.accounts-route)[data-theme='dark'] {
   --ok: 96 192 110;
   --guar: 150 140 255;
 }
+
 html:has(.accounts-route),
 html:has(.accounts-route) body {
   background: rgb(var(--bg));
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) body {
   font-family: Almarai, Cairo, 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', Tahoma, sans-serif;
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
 }
+
 html:has(.accounts-route) .tnum {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum';
 }
+
 html:has(.accounts-route) body {
   line-height: 1.65;
   font-weight: 400;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) td {
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) td,
 html:has(.accounts-route) th {
   font-variant-numeric: tabular-nums;
 }
+
 html:has(.accounts-route) .font-mono {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
+
 html:has(.accounts-route) th {
   font-weight: 700;
 }
+
 html:has(.accounts-route) .overflow-x-auto,
 html:has(.accounts-route) .overflow-auto {
   position: relative;
 }
+
 html:has(.accounts-route) h1,
 html:has(.accounts-route) h2,
 html:has(.accounts-route) h3 {
   text-wrap: balance;
 }
+
 html:has(.accounts-route) input[type='date'] {
   direction: ltr;
   text-align: right;
 }
+
 html:has(.accounts-route) .xf-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+
 html:has(.accounts-route) .xf-grow {
   flex: 1 1 auto;
   min-width: 0;
 }
+
 html:has(.accounts-route) .xf-ell {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .xf-mut {
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .xf-strong {
   font-weight: 600;
 }
+
 html:has(.accounts-route) .xf-frow th.xf-fth {
   padding: 0.25rem 0.4rem 0.45rem;
   font-weight: 400;
   vertical-align: top;
 }
+
 html:has(.accounts-route) .xf-btn {
   display: flex;
   align-items: center;
@@ -1502,16 +1754,19 @@ html:has(.accounts-route) .xf-btn {
   cursor: pointer;
   text-align: start;
 }
+
 html:has(.accounts-route) .xf-btn:hover {
   border-color: rgb(var(--accent) / 0.55);
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .xf-btn.on {
   border-color: rgb(var(--accent));
   background: rgb(var(--accent) / 0.1);
   color: rgb(var(--ink));
   font-weight: 600;
 }
+
 html:has(.accounts-route) .xf-btn:focus-visible,
 html:has(.accounts-route) .xf-b:focus-visible,
 html:has(.accounts-route) .xf-bar:focus-visible,
@@ -1520,6 +1775,7 @@ html:has(.accounts-route) .xf-optb:focus-visible {
   outline: 2px solid rgb(var(--accent) / 0.6);
   outline-offset: 1px;
 }
+
 html:has(.accounts-route) .xf-x {
   display: inline-grid;
   place-items: center;
@@ -1533,10 +1789,12 @@ html:has(.accounts-route) .xf-x {
   padding: 0;
   flex: none;
 }
+
 html:has(.accounts-route) .xf-x:hover {
   background: rgb(var(--crit) / 0.12);
   color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .xf-pop {
   position: fixed;
   z-index: 70;
@@ -1552,12 +1810,14 @@ html:has(.accounts-route) .xf-pop {
   overflow: hidden;
   font-size: 15px;
 }
+
 html:has(.accounts-route) .xf-pt {
   font-size: 13px;
   font-weight: 600;
   color: rgb(var(--muted));
   padding: 0 0.15rem;
 }
+
 html:has(.accounts-route) .xf-col {
   display: flex;
   flex-direction: column;
@@ -1565,6 +1825,7 @@ html:has(.accounts-route) .xf-col {
   min-height: 0;
   flex: 1 1 auto;
 }
+
 html:has(.accounts-route) .xf-in {
   height: 2rem;
   width: 100%;
@@ -1575,16 +1836,19 @@ html:has(.accounts-route) .xf-in {
   padding: 0 0.55rem;
   font-size: 15px;
 }
+
 html:has(.accounts-route) .xf-in:focus {
   outline: none;
   border-color: rgb(var(--accent));
   box-shadow: 0 0 0 2px rgb(var(--accent) / 0.3);
 }
+
 html:has(.accounts-route) .xf-acts {
   justify-content: space-between;
   font-size: 14px;
   padding: 0 0.15rem;
 }
+
 html:has(.accounts-route) .xf-link {
   background: none;
   border: 0;
@@ -1593,12 +1857,15 @@ html:has(.accounts-route) .xf-link {
   cursor: pointer;
   font-size: 14px;
 }
+
 html:has(.accounts-route) .xf-link:hover {
   text-decoration: underline;
 }
+
 html:has(.accounts-route) .xf-link.xf-mut {
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .xf-list {
   overflow-y: auto;
   min-height: 0;
@@ -1606,17 +1873,21 @@ html:has(.accounts-route) .xf-list {
   margin: 0 -0.2rem;
   max-height: 17rem;
 }
+
 html:has(.accounts-route) .xf-opt {
   display: flex;
   align-items: center;
   border-radius: 0.35rem;
 }
+
 html:has(.accounts-route) .xf-opt:hover {
   background: rgb(var(--surface2));
 }
+
 html:has(.accounts-route) .xf-opt.xf-dim {
   opacity: 0.5;
 }
+
 html:has(.accounts-route) .xf-optb {
   flex: 1 1 auto;
   min-width: 0;
@@ -1631,6 +1902,7 @@ html:has(.accounts-route) .xf-optb {
   cursor: pointer;
   font-size: 15px;
 }
+
 html:has(.accounts-route) .xf-cb {
   width: 1rem;
   height: 1rem;
@@ -1640,15 +1912,18 @@ html:has(.accounts-route) .xf-cb {
   display: grid;
   place-items: center;
 }
+
 html:has(.accounts-route) .xf-cb.on {
   background: rgb(var(--accent));
   border-color: rgb(var(--accent));
   color: rgb(var(--onaccent));
 }
+
 html:has(.accounts-route) .xf-cnt {
   font-size: 13px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .xf-only {
   visibility: hidden;
   background: none;
@@ -1658,26 +1933,31 @@ html:has(.accounts-route) .xf-only {
   padding: 0.2rem 0.45rem;
   cursor: pointer;
 }
+
 html:has(.accounts-route) .xf-opt:hover .xf-only,
 html:has(.accounts-route) .xf-only:focus {
   visibility: visible;
 }
+
 @media (hover: none) {
   html:has(.accounts-route) .xf-only {
     visibility: visible;
   }
 }
+
 html:has(.accounts-route) .xf-emp {
   padding: 1rem;
   text-align: center;
   color: rgb(var(--muted));
   font-size: 14px;
 }
+
 html:has(.accounts-route) .xf-grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
+
 html:has(.accounts-route) .xf-lab {
   display: flex;
   flex-direction: column;
@@ -1685,11 +1965,13 @@ html:has(.accounts-route) .xf-lab {
   font-size: 13px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .xf-hint {
   font-size: 13px;
   color: rgb(var(--muted));
   line-height: 1.6;
 }
+
 html:has(.accounts-route) .xf-panel {
   border-bottom: 1px solid rgb(var(--line));
   background: rgb(var(--surface2) / 0.35);
@@ -1698,6 +1980,7 @@ html:has(.accounts-route) .xf-panel {
   flex-direction: column;
   gap: 0.65rem;
 }
+
 html:has(.accounts-route) .xf-ph {
   display: flex;
   align-items: center;
@@ -1705,6 +1988,7 @@ html:has(.accounts-route) .xf-ph {
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+
 html:has(.accounts-route) .xf-tgl {
   display: inline-flex;
   align-items: center;
@@ -1717,6 +2001,7 @@ html:has(.accounts-route) .xf-tgl {
   font-size: 15px;
   cursor: pointer;
 }
+
 html:has(.accounts-route) .xf-badge {
   font-size: 13px;
   border-radius: 999px;
@@ -1725,10 +2010,12 @@ html:has(.accounts-route) .xf-badge {
   color: rgb(var(--accent));
   font-weight: 600;
 }
+
 html:has(.accounts-route) .xf-small {
   font-size: 14px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .xf-sel {
   height: 2rem;
   border: 1px solid rgb(var(--line));
@@ -1739,6 +2026,7 @@ html:has(.accounts-route) .xf-sel {
   font-size: 14px;
   max-width: 13rem;
 }
+
 html:has(.accounts-route) .xf-b {
   display: inline-flex;
   align-items: center;
@@ -1754,30 +2042,37 @@ html:has(.accounts-route) .xf-b {
   cursor: pointer;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .xf-b:hover {
   background: rgb(var(--surface2));
 }
+
 html:has(.accounts-route) .xf-b:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
 html:has(.accounts-route) .xf-b.xf-pri {
   border-color: rgb(var(--ok) / 0.45);
   color: rgb(var(--ok));
 }
+
 html:has(.accounts-route) .xf-b.xf-pri:hover {
   background: rgb(var(--ok) / 0.1);
 }
+
 html:has(.accounts-route) .xf-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
 }
+
 @media (max-width: 640px) {
   html:has(.accounts-route) .xf-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
 html:has(.accounts-route) .xf-stat {
   background: rgb(var(--surface));
   border: 1px solid rgb(var(--line));
@@ -1785,6 +2080,7 @@ html:has(.accounts-route) .xf-stat {
   padding: 0.45rem 0.65rem;
   min-width: 0;
 }
+
 html:has(.accounts-route) .xf-sl {
   font-size: 13px;
   color: rgb(var(--muted));
@@ -1792,6 +2088,7 @@ html:has(.accounts-route) .xf-sl {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 html:has(.accounts-route) .xf-sv {
   font-weight: 600;
   font-size: 16px;
@@ -1800,11 +2097,13 @@ html:has(.accounts-route) .xf-sv {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .xf-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
 }
+
 html:has(.accounts-route) .xf-chip {
   display: inline-flex;
   align-items: center;
@@ -1817,18 +2116,22 @@ html:has(.accounts-route) .xf-chip {
   border: 1px solid rgb(var(--accent) / 0.35);
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) [dir='rtl'] .xf-chip {
   padding: 0.15rem 0.6rem 0.15rem 0.25rem;
 }
+
 html:has(.accounts-route) .xf-chip b {
   font-weight: 600;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .xf-bars {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
 }
+
 html:has(.accounts-route) .xf-bar {
   display: grid;
   grid-template-columns: minmax(0, 12rem) minmax(3rem, 1fr) auto;
@@ -1843,21 +2146,26 @@ html:has(.accounts-route) .xf-bar {
   cursor: pointer;
   font-size: 14px;
 }
+
 @media (max-width: 640px) {
   html:has(.accounts-route) .xf-bar {
     grid-template-columns: minmax(0, 7.5rem) minmax(2rem, 1fr) auto;
   }
 }
+
 html:has(.accounts-route) .xf-bar:hover {
   background: rgb(var(--surface));
 }
+
 html:has(.accounts-route) .xf-bar.on {
   background: rgb(var(--accent) / 0.1);
   border-color: rgb(var(--accent) / 0.45);
 }
+
 html:has(.accounts-route) .xf-bar.off {
   opacity: 0.45;
 }
+
 html:has(.accounts-route) .xf-track {
   height: 0.55rem;
   border-radius: 999px;
@@ -1866,6 +2174,7 @@ html:has(.accounts-route) .xf-track {
   display: flex;
   justify-content: flex-start;
 }
+
 html:has(.accounts-route) .xf-fill {
   display: block;
   flex: none;
@@ -1873,22 +2182,27 @@ html:has(.accounts-route) .xf-fill {
   border-radius: 999px;
   background: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .xf-fill.neg {
   background: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .xf-bar.on .xf-fill {
   background: rgb(var(--ok));
 }
+
 html:has(.accounts-route) .xf-bv {
   white-space: nowrap;
   text-align: end;
   font-size: 14px;
 }
+
 html:has(.accounts-route) .xf-due {
   cursor: pointer;
   text-align: start;
   width: 100%;
 }
+
 html:has(.accounts-route) .xf-due:hover {
   border-color: rgb(var(--accent) / 0.5);
 }
@@ -1899,6 +2213,7 @@ html:has(.accounts-route) .xf-due:hover {
     animation: none !important;
   }
 }
+
 html:has(.accounts-route) .mx-head {
   display: flex;
   flex-wrap: wrap;
@@ -1906,6 +2221,7 @@ html:has(.accounts-route) .mx-head {
   justify-content: space-between;
   gap: 12px;
 }
+
 html:has(.accounts-route) .mx-btn {
   display: inline-flex;
   align-items: center;
@@ -1919,26 +2235,32 @@ html:has(.accounts-route) .mx-btn {
   font-size: 15px;
   cursor: pointer;
 }
+
 html:has(.accounts-route) .mx-btn:hover {
   background: rgb(var(--surface2));
 }
+
 html:has(.accounts-route) .mx-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
+
 @media (max-width: 480px) {
   html:has(.accounts-route) .mx-kpis {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
+
   html:has(.accounts-route) .mx-kpi {
     padding: 10px 12px;
   }
+
   html:has(.accounts-route) .mx-kpi-v {
     font-size: 1.05rem;
   }
 }
+
 html:has(.accounts-route) .mx-kpi {
   background: rgb(var(--surface));
   border: 1px solid rgb(var(--line));
@@ -1949,6 +2271,7 @@ html:has(.accounts-route) .mx-kpi {
   gap: 6px;
   min-width: 0;
 }
+
 html:has(.accounts-route) .mx-kpi-l {
   display: flex;
   align-items: center;
@@ -1957,6 +2280,7 @@ html:has(.accounts-route) .mx-kpi-l {
   font-size: 14px;
   font-weight: 500;
 }
+
 html:has(.accounts-route) .mx-kpi-v {
   font-size: 1.3rem;
   font-weight: 600;
@@ -1964,22 +2288,27 @@ html:has(.accounts-route) .mx-kpi-v {
   color: rgb(var(--ink));
   word-break: break-all;
 }
+
 html:has(.accounts-route) .mx-kpi-v.text-crit {
   color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .mx-kpi-v.text-warn {
   color: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .mx-kpi-s {
   font-size: 14px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .mx-bankstrip {
   display: flex;
   gap: 8px;
   overflow-x: auto;
   padding-bottom: 2px;
 }
+
 html:has(.accounts-route) .mx-bchip {
   flex: 0 0 auto;
   display: inline-flex;
@@ -1994,16 +2323,20 @@ html:has(.accounts-route) .mx-bchip {
   cursor: pointer;
   font-size: 15px;
 }
+
 html:has(.accounts-route) .mx-bchip:hover {
   background: rgb(var(--surface2));
 }
+
 html:has(.accounts-route) .mx-bchip.on {
   border-color: rgb(var(--accent));
   box-shadow: 0 0 0 2px rgb(var(--accent) / 0.3);
 }
+
 html:has(.accounts-route) .mx-bchip.empty {
   opacity: 0.55;
 }
+
 html:has(.accounts-route) .mx-bchip-c {
   min-width: 22px;
   height: 22px;
@@ -2016,10 +2349,12 @@ html:has(.accounts-route) .mx-bchip-c {
   justify-content: center;
   font-variant-numeric: tabular-nums;
 }
+
 html:has(.accounts-route) .mx-bchip.on .mx-bchip-c {
   background: rgb(var(--accent));
   color: rgb(var(--onaccent));
 }
+
 html:has(.accounts-route) .mx-logo {
   display: inline-flex;
   align-items: center;
@@ -2030,41 +2365,49 @@ html:has(.accounts-route) .mx-logo {
   flex: 0 0 auto;
   overflow: hidden;
 }
+
 html:has(.accounts-route) .mx-logo img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   display: block;
 }
+
 html:has(.accounts-route) .mx-logo-sm {
   width: 84px;
   height: 40px;
   padding: 3px 6px;
 }
+
 html:has(.accounts-route) .mx-logo-lg {
   width: 132px;
   height: 62px;
   padding: 6px 10px;
 }
+
 html:has(.accounts-route) .mx-logo-md {
   width: 100px;
   height: 48px;
   padding: 4px 8px;
 }
+
 html:has(.accounts-route) .mx-logo-txt {
   color: #334;
   font-weight: 700;
   font-size: 17px;
 }
+
 html:has(.accounts-route) .mx-logo-xs {
   width: 58px;
   height: 28px;
   padding: 2px 5px;
   border-radius: 6px;
 }
+
 html:has(.accounts-route) .mx-logo-xs .mx-logo-txt {
   font-size: 14px;
 }
+
 html:has(.accounts-route) .acc-lchip {
   display: inline-flex;
   align-items: center;
@@ -2077,80 +2420,100 @@ html:has(.accounts-route) .acc-lchip {
     opacity 0.15s,
     box-shadow 0.15s;
 }
+
 html:has(.accounts-route) .acc-lchip:hover {
   box-shadow: 0 0 0 2px rgb(var(--accent) / 0.25);
 }
+
 html:has(.accounts-route) .acc-lchip.on {
   border-color: rgb(var(--accent));
   box-shadow: 0 0 0 2px rgb(var(--accent) / 0.3);
 }
+
 html:has(.accounts-route) .acc-lchip.dim {
   opacity: 0.45;
 }
+
 html:has(.accounts-route) .acc-fit {
   width: 100%;
   table-layout: auto;
 }
+
 html:has(.accounts-route) .acc-fit th,
 html:has(.accounts-route) .acc-fit td {
   padding-inline: 10px;
 }
+
 html:has(.accounts-route) .acc-fit td:nth-child(n + 4),
 html:has(.accounts-route) .acc-fit th:nth-child(n + 4) {
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .acc-fit .xf-btn {
   min-width: 3.5rem;
 }
+
 @media (max-width: 760px) {
   html:has(.accounts-route) .acc-fit {
     font-size: 0.82rem;
   }
+
   html:has(.accounts-route) .acc-fit th,
   html:has(.accounts-route) .acc-fit td {
     padding-inline: 6px;
   }
+
   html:has(.accounts-route) .acc-fit .mx-logo-xs {
     width: 44px;
     height: 22px;
   }
 }
+
 html:has(.accounts-route) .g-fit {
   width: 100%;
   table-layout: auto;
 }
+
 html:has(.accounts-route) .g-fit th,
 html:has(.accounts-route) .g-fit td {
   padding-inline: 10px;
 }
+
 html:has(.accounts-route) .g-fit .g-num {
   word-break: break-all;
   min-width: 7.5rem;
 }
+
 html:has(.accounts-route) .g-fit .xf-btn {
   min-width: 3.5rem;
 }
+
 @media (max-width: 760px) {
   html:has(.accounts-route) .g-fit {
     font-size: 0.82rem;
   }
+
   html:has(.accounts-route) .g-fit th,
   html:has(.accounts-route) .g-fit td {
     padding-inline: 6px;
   }
+
   html:has(.accounts-route) .g-fit .mx-logo-xs {
     width: 44px;
     height: 22px;
   }
 }
-html:has(.accounts-route) .wsh-glist > li {
+
+html:has(.accounts-route) .wsh-glist>li {
   border-bottom: 1px solid rgb(var(--line));
 }
+
 @media (min-width: 768px) {
-  html:has(.accounts-route) .wsh-glist > li {
+  html:has(.accounts-route) .wsh-glist>li {
     border-inline-end: 1px solid rgb(var(--line));
   }
 }
+
 html:has(.accounts-route) .ent-logo {
   display: inline-flex;
   align-items: center;
@@ -2162,6 +2525,7 @@ html:has(.accounts-route) .ent-logo {
   overflow: hidden;
   vertical-align: middle;
 }
+
 html:has(.accounts-route) .ent-logo img {
   max-width: 100%;
   max-height: 100%;
@@ -2170,48 +2534,58 @@ html:has(.accounts-route) .ent-logo img {
   display: block;
   object-fit: contain;
 }
+
 html:has(.accounts-route) .ent-logo-sq {
   width: 34px;
   height: 34px;
   padding: 2px;
 }
+
 html:has(.accounts-route) .ent-logo-lg {
   width: 48px;
   height: 48px;
   padding: 3px;
 }
+
 html:has(.accounts-route) .ent-logo-card {
   height: 44px;
   min-width: 44px;
   max-width: 200px;
   padding: 3px 6px;
 }
+
 html:has(.accounts-route) .ent-logo-card img {
   height: 100%;
 }
+
 html:has(.accounts-route) .ent-dark {
   padding: 0 !important;
 }
+
 html:has(.accounts-route) .ent-cell.has-logo {
   position: relative;
   padding-inline-start: 70px !important;
 }
-html:has(.accounts-route) .ent-cell > .ent-logo {
+
+html:has(.accounts-route) .ent-cell>.ent-logo {
   position: absolute;
   inset-inline-start: 12px;
   top: 10px;
 }
+
 html:has(.accounts-route) .acc-lchip-c {
   font-size: 13px;
   font-weight: 600;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .mx-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
+
 html:has(.accounts-route) .mx-seg {
   display: inline-flex;
   max-width: 100%;
@@ -2221,6 +2595,7 @@ html:has(.accounts-route) .mx-seg {
   overflow: hidden;
   background: rgb(var(--surface));
 }
+
 html:has(.accounts-route) .mx-seg button {
   height: 34px;
   padding: 0 12px;
@@ -2231,14 +2606,17 @@ html:has(.accounts-route) .mx-seg button {
   cursor: pointer;
   white-space: nowrap;
 }
-html:has(.accounts-route) .mx-seg button + button {
+
+html:has(.accounts-route) .mx-seg button+button {
   border-inline-start: 1px solid rgb(var(--line));
 }
+
 html:has(.accounts-route) .mx-seg button.on {
   background: rgb(var(--accent) / 0.12);
   color: rgb(var(--accent));
   font-weight: 600;
 }
+
 html:has(.accounts-route) .mx-search {
   flex: 1 1 220px;
   display: flex;
@@ -2251,6 +2629,7 @@ html:has(.accounts-route) .mx-search {
   background: rgb(var(--surface));
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .mx-search input {
   flex: 1;
   min-width: 0;
@@ -2261,12 +2640,14 @@ html:has(.accounts-route) .mx-search input {
   font: inherit;
   font-size: 15px;
 }
+
 html:has(.accounts-route) .mx-bank {
   background: rgb(var(--surface));
   border: 1px solid rgb(var(--line));
   border-radius: 10px;
   overflow: hidden;
 }
+
 html:has(.accounts-route) .mx-bank-h {
   display: flex;
   flex-wrap: wrap;
@@ -2275,16 +2656,19 @@ html:has(.accounts-route) .mx-bank-h {
   padding: 14px 16px;
   border-bottom: 1px solid rgb(var(--line));
 }
+
 html:has(.accounts-route) .mx-bank-t {
   flex: 1 1 200px;
   min-width: 0;
 }
+
 html:has(.accounts-route) .mx-bank-t h3 {
   margin: 0;
   font-weight: 600;
   font-size: 17px;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .mx-bank-meta {
   display: flex;
   flex-wrap: wrap;
@@ -2293,20 +2677,25 @@ html:has(.accounts-route) .mx-bank-meta {
   color: rgb(var(--muted));
   margin-top: 4px;
 }
+
 html:has(.accounts-route) .mx-bank-meta .text-guar {
   color: rgb(var(--guar));
 }
+
 html:has(.accounts-route) .mx-bank-meta .text-crit {
   color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .mx-bank-tot {
   text-align: end;
 }
+
 html:has(.accounts-route) .mx-bank-totv {
   font-size: 1.25rem;
   font-weight: 600;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .mx-months {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -2315,6 +2704,7 @@ html:has(.accounts-route) .mx-months {
   border-bottom: 1px solid rgb(var(--line));
   background: rgb(var(--surface2) / 0.35);
 }
+
 html:has(.accounts-route) .mx-mcol {
   display: flex;
   flex-direction: column;
@@ -2324,12 +2714,14 @@ html:has(.accounts-route) .mx-mcol {
   color: rgb(var(--muted));
   min-width: 0;
 }
+
 html:has(.accounts-route) .mx-mcol small {
   font-size: 12.5px;
   color: rgb(var(--ink));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .mx-mbar {
   height: 46px;
   width: min(100%, 46px);
@@ -2340,25 +2732,31 @@ html:has(.accounts-route) .mx-mbar {
   background: rgb(var(--line) / 0.5);
   overflow: hidden;
 }
+
 html:has(.accounts-route) .mx-mbar i {
   display: block;
   width: 100%;
 }
+
 html:has(.accounts-route) .mx-mbar i.l {
   background: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .mx-mbar i.g {
   background: rgb(var(--guar) / 0.75);
 }
+
 html:has(.accounts-route) .mx-tablewrap {
   overflow-x: auto;
 }
+
 html:has(.accounts-route) .mx-table {
   width: 100%;
   min-width: 820px;
   border-collapse: collapse;
   font-size: 15px;
 }
+
 html:has(.accounts-route) .mx-table th {
   font-size: 14px;
   font-weight: 500;
@@ -2367,23 +2765,28 @@ html:has(.accounts-route) .mx-table th {
   padding: 8px 12px;
   background: rgb(var(--surface2) / 0.6);
 }
+
 html:has(.accounts-route) .mx-table td {
   padding: 8px 12px;
   border-top: 1px solid rgb(var(--line));
   vertical-align: middle;
   color: rgb(var(--ink));
 }
+
 html:has(.accounts-route) .mx-table .num {
   text-align: end;
   white-space: nowrap;
 }
+
 html:has(.accounts-route) .mx-table tfoot td {
   font-weight: 600;
   background: rgb(var(--surface2) / 0.4);
 }
+
 html:has(.accounts-route) .mx-table tbody tr:hover {
   background: rgb(var(--surface2) / 0.5);
 }
+
 html:has(.accounts-route) .mx-day {
   width: 54px;
   border-radius: 8px;
@@ -2395,42 +2798,54 @@ html:has(.accounts-route) .mx-day {
   border: 1px solid rgb(var(--line));
   border-top-width: 4px;
 }
+
 html:has(.accounts-route) .mx-day b {
   font-size: 17px;
 }
+
 html:has(.accounts-route) .mx-day span {
   font-size: 13px;
 }
+
 html:has(.accounts-route) .mx-day small {
   font-size: 12px;
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .mx-st-critical,
 html:has(.accounts-route) .mx-st-over {
   border-top-color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .mx-st-near {
   border-top-color: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .mx-st-active {
   border-top-color: rgb(var(--ok));
 }
+
 html:has(.accounts-route) .mx-st-over {
   background: rgb(var(--crit) / 0.08);
 }
+
 html:has(.accounts-route) .mx-left {
   white-space: nowrap;
   font-weight: 500;
 }
+
 html:has(.accounts-route) .mx-left.text-crit {
   color: rgb(var(--crit));
 }
+
 html:has(.accounts-route) .mx-left.text-warn {
   color: rgb(var(--warn));
 }
+
 html:has(.accounts-route) .mx-left.text-muted {
   color: rgb(var(--muted));
 }
+
 html:has(.accounts-route) .mx-kind {
   display: inline-block;
   font-size: 13px;
@@ -2438,34 +2853,42 @@ html:has(.accounts-route) .mx-kind {
   padding: 2px 8px;
   border-radius: 999px;
 }
+
 html:has(.accounts-route) .mx-kind.liab {
   background: rgb(var(--accent) / 0.12);
   color: rgb(var(--accent));
 }
+
 html:has(.accounts-route) .mx-kind.guar {
   background: rgb(var(--guar) / 0.12);
   color: rgb(var(--guar));
 }
+
 html:has(.accounts-route) .mx-sub {
   font-size: 13.5px;
   color: rgb(var(--muted));
   margin-top: 2px;
 }
+
 html:has(.accounts-route) .mx-ben {
   max-width: 340px;
 }
+
 html:has(.accounts-route) .mx-empty {
   padding: 18px 16px;
   font-size: 15px;
   color: rgb(var(--muted));
 }
+
 @media print {
+
   html:has(.accounts-route) nav,
   html:has(.accounts-route) .mx-filters,
   html:has(.accounts-route) .mx-btn,
   html:has(.accounts-route) .mx-bankstrip {
     display: none !important;
   }
+
   html:has(.accounts-route) .mx-bank {
     break-inside: avoid;
   }

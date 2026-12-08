@@ -72,14 +72,15 @@ function LinkBtn({ href: e, children: t, className: s = '' }) {
   );
 }
 
-function IconBtn({ icon: e, label: t, onClick: s, tone: o = '' }) {
+function IconBtn({ icon: e, label: t, onClick: s, tone: o = '', ...rest }) {
   return (
     <button
       type={'button'}
       onClick={s}
       title={t}
       aria-label={t}
-      className={`inline-grid place-items-center w-8 h-8 rounded-md text-muted hover:bg-surface2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${o}`}
+      className={`inline-grid place-items-center w-8 h-8 rounded-md text-muted hover:bg-surface2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-40 disabled:pointer-events-none ${o}`}
+      {...rest}
     >
       <Icon name={e} size={16} />
     </button>

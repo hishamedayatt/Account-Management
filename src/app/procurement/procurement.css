@@ -2817,3 +2817,24 @@ html[data-theme='dark'] .procurement-route {
 .procurement-route .ind-card[role='button'] {
   cursor: pointer;
 }
+
+.procurement-route[data-readonly='true'] #tileAdd,
+.procurement-route[data-readonly='true'] #btnAddPO,
+.procurement-route[data-readonly='true'] #btnAddShip,
+.procurement-route[data-readonly='true'] #poTableBody input,
+.procurement-route[data-readonly='true'] #poTableBody select,
+.procurement-route[data-readonly='true'] #poTableBody textarea,
+.procurement-route[data-readonly='true'] #poTableBody [contenteditable],
+.procurement-route[data-readonly='true'] #poTableBody .editable,
+.procurement-route[data-readonly='true'] #poTableBody label,
+.procurement-route[data-readonly='true'] #poTableBody button:not([data-view]),
+.procurement-route[data-readonly='true'] #shipBody input,
+.procurement-route[data-readonly='true'] #shipBody select,
+.procurement-route[data-readonly='true'] #shipBody textarea,
+.procurement-route[data-readonly='true'] #shipBody button,
+.procurement-route[data-readonly='true'] .claims-bar .btn-accent,
+.procurement-route[data-readonly='true'] .claims-head .btn-ghost {
+  opacity: 0.4 !important;
+  pointer-events: none !important;
+  cursor: not-allowed !important;
+}

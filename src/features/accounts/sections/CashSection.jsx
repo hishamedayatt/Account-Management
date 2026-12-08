@@ -1,3 +1,4 @@
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { MONTHS, WEEKDAYS, useEffect, useLang, useMemo, useRef, useState, useT } from '../translations';
 import {
   BANK_NAMES,
@@ -974,7 +975,8 @@ function AppHint() {
   );
 }
 
-function LiabAlerts({ liabilities: e }) {
+function LiabAlerts({ liabilities: e, financeDatabase }) {
+  const canWrite = useDashboardWriteAccess();
   const language = useLang();
   const isArabic = language === 'ar';
   const copy = (arabic, english) => isArabic ? arabic : english;
@@ -1005,7 +1007,15 @@ function LiabAlerts({ liabilities: e }) {
     if (!(window.claude && window.claude.use)) {
       local();
       setMcp(null);
-      return;
+      if (!financeDatabase) return;
+      setDb(financeDatabase);
+      const stopSettings = financeDatabase.doc('meta/alerts').onSnapshot((doc) => {
+        if (doc.exists) setCfg(doc.data());
+      });
+      const stopLog = financeDatabase.collection('alertlog').onSnapshot(({ docs }) => {
+        if (docs.length) setLog(previous => ({ ...previous, ...Object.fromEntries(docs.map(doc => [doc.id, doc.data()])) }));
+      });
+      return () => { stopSettings(); stopLog(); };
     }
     window.claude
       .use('db')
@@ -1052,7 +1062,7 @@ function LiabAlerts({ liabilities: e }) {
         } catch {}
       });
     };
-  }, []);
+  }, [financeDatabase]);
   const c = cfg || {},
     lead = Math.max(1, parseInt(c.lead, 10) || 15),
     to = alList(c.to),
@@ -1073,6 +1083,7 @@ function LiabAlerts({ liabilities: e }) {
     pend = items.filter((i) => !log[key(i.x)]),
     done = items.filter((i) => log[key(i.x)]);
   const saveLog = async (k, v) => {
+    if (!canWrite) return;
     if (db) await db.collection('alertlog').doc(k).set(v);
     else {
       const m = {
@@ -1086,6 +1097,7 @@ function LiabAlerts({ liabilities: e }) {
     }
   };
   const send = async (i, auto) => {
+    if (!canWrite) return false;
     const k = key(i.x);
     if (!mcp) {
       setMsg({
@@ -1158,13 +1170,14 @@ function LiabAlerts({ liabilities: e }) {
       });
   };
   useEffect(() => {
-    if (autoRan.current || !c.auto || !owner || !mcp || cfg === null || !pend.length || !to.length)
+    if (!canWrite || autoRan.current || !c.auto || !owner || !mcp || cfg === null || !pend.length || !to.length)
       return;
     autoRan.current = !0;
     const t = setTimeout(() => sendAll(!0), 2500);
     return () => clearTimeout(t);
-  }, [c.auto, owner, mcp, cfg, pend.length, to.length]);
+  }, [canWrite, c.auto, owner, mcp, cfg, pend.length, to.length]);
   const saveCfg = async (f) => {
+    if (!canWrite) return;
     const bad = [...alList(f.to), ...alList(f.cc)].filter((a) => !AL_RE.test(a));
     if (bad.length) {
       setMsg({
@@ -1236,7 +1249,7 @@ function LiabAlerts({ liabilities: e }) {
             <button
               type={'button'}
               className={'al-lnk'}
-              disabled={!!busy[k]}
+              disabled={!canWrite || !!busy[k]}
               onClick={() =>
                 send(i).then(
                   (ok) =>
@@ -1255,7 +1268,7 @@ function LiabAlerts({ liabilities: e }) {
           <button
             type={'button'}
             className={'al-btn'}
-            disabled={!!busy[k]}
+            disabled={!canWrite || !!busy[k]}
             onClick={() =>
               send(i).then(
                 (ok) =>
@@ -1303,6 +1316,7 @@ function LiabAlerts({ liabilities: e }) {
           <button
             type={'button'}
             className={'cd-chip'}
+            disabled={!canWrite}
             onClick={() =>
               setForm(
                 F
@@ -1323,7 +1337,7 @@ function LiabAlerts({ liabilities: e }) {
             <button
               type={'button'}
               className={'al-btn'}
-              disabled={Object.keys(busy).length > 0}
+              disabled={!canWrite || Object.keys(busy).length > 0}
               onClick={() => sendAll(!1)}
             >
               <Icon name={'Send'} size={15} />

@@ -1,17 +1,10 @@
+import { sessionSecret } from './productionConfig.mjs';
 /**
  * Signed HTTP-only session cookie utilities using Web Crypto (works in both Edge Middleware and Node.js).
  */
 
 export const SESSION_COOKIE = 'washnah_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
-
-function getSecret() {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.ODOO_API_KEY ||
-    'washnah-portal-dev-secret-change-in-production'
-  );
-}
 
 function toBase64Url(bytes) {
   let binary = '';
@@ -49,7 +42,7 @@ export async function signSessionToken(payload) {
   };
   const enc = new TextEncoder();
   const body = toBase64Url(enc.encode(JSON.stringify(data)));
-  const key = await importHmacKey(getSecret());
+  const key = await importHmacKey(sessionSecret());
   const sigBuffer = await crypto.subtle.sign('HMAC', key, enc.encode(body));
   const sig = toBase64Url(new Uint8Array(sigBuffer));
   return `${body}.${sig}`;
@@ -63,7 +56,7 @@ export async function verifySessionToken(token) {
   const [body, sig] = parts;
   try {
     const enc = new TextEncoder();
-    const key = await importHmacKey(getSecret());
+    const key = await importHmacKey(sessionSecret());
     const valid = await crypto.subtle.verify(
       'HMAC',
       key,

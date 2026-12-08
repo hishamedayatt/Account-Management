@@ -1,5 +1,8 @@
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
+import { useCurrentUser } from '@/lib/auth/useCurrentUser';
+import { canManageUsers } from '@/lib/auth/rbac';
 import { useStore } from './data/useAccountsStore';
-import { useOdooSync } from '@/lib/odoo/useOdooSync';
+import { ReadOnlyModal } from '@/components/ReadOnlyModal';
 import { DICT, LangCtx, MONTHS, useCallback, useEffect, useMemo, useState } from './translations';
 import {
   G_ACTIVE,
@@ -46,11 +49,16 @@ import { InvoicesSection, Overview, ProjectsSection } from './sections/InvoicesS
 import { FacilitiesSection, GuaranteesSection } from './sections/FacilitiesSection';
 import { ReportsSection } from './sections/ReportsSection';
 import { AccountForm, LiabilityForm } from './components/forms';
+import { FinanceImportPanel } from './components/FinanceImportPanel';
 import { accountLogo, accountMark, accountWatermark } from './assets';
 
 function App() {
-  const e = useStore(),
-    { syncing: odooSyncing, syncAccounts } = useOdooSync(),
+  const canWrite = useDashboardWriteAccess(),
+    authUser = useCurrentUser(),
+    isAdmin = canManageUsers(authUser?.role),
+    [readOnlyPopup, setReadOnlyPopup] = useState(false),
+    denyChange = useCallback(() => setReadOnlyPopup(true), []),
+    e = useStore(canWrite, denyChange),
     { accounts: t, liabilities: s, guarantees: o, meta: r, invoices: c, invMeta: a, mode: i } = e,
     [n, u] = useState(() => (loadPref('wsh_cash_lang', 'ar') === 'en' ? 'en' : 'ar')),
     [d, b] = useState(
@@ -63,7 +71,7 @@ function App() {
     [L, _] = useState(null),
     [j, E] = useState(null),
     [D, C] = useState(null),
-    [y, m] = useState(!1),
+    [y, m] = useState(false),
     [w, p] = useState(!0),
     [g, k] = useState(!0),
     [R, H] = useState(!1),
@@ -236,13 +244,19 @@ function App() {
     z = [...new Set(s.map((x) => x.type).filter(Boolean))],
     K = [...O.d15].sort((x, l) => x.dueDate.localeCompare(l.dueDate)),
     X = O.cov === null ? 'text-ink' : O.cov >= 100 ? 'text-ok' : O.cov >= 50 ? 'text-warn' : 'text-crit';
+  if (i === 'unavailable') {
+    return <div className="p-8 text-center" role="alert">{n === 'ar' ? 'تعذّر تحميل البيانات. أعد تحميل الصفحة للمحاولة مجدداً.' : 'Finance data is unavailable. Reload the page to try again.'}</div>;
+  }
   return i === 'loading' ? (
     <LangCtx.Provider value={n}>
       <div className={'min-h-[60vh] grid place-items-center text-muted text-sm'}>{f('loading')}</div>
     </LangCtx.Provider>
   ) : (
     <LangCtx.Provider value={n}>
-      <div className={'wsh-page w-full min-h-dvh px-4 sm:px-6 py-5 flex flex-col gap-5'}>
+      <div
+        className={'wsh-page w-full min-h-dvh px-4 sm:px-6 py-5 flex flex-col gap-5'}
+        data-readonly={!canWrite ? 'true' : undefined}
+      >
         <header className={'flex flex-wrap items-center justify-between gap-3'}>
           <div className={'flex items-center gap-3'}>
             <span className={'wsh-hlogo'}>
@@ -284,34 +298,15 @@ function App() {
               <Icon name={'Printer'} size={16} />
               {n === 'ar' ? 'تحميل PDF' : 'Download PDF'}
             </Button>
-            <Button variant={'outline'} onClick={() => h({})}>
+            <Button variant={'outline'} disabled={!canWrite} onClick={() => h({})}>
               <Icon name={'Wallet'} size={16} />
               {f('account')}
             </Button>
-            <Button variant={'primary'} onClick={() => T({})}>
+            <Button variant={'primary'} disabled={!canWrite} onClick={() => T({})}>
               <Icon name={'Plus'} size={16} />
               {f('liability')}
             </Button>
             <ExportAllBtn st={e} />
-            <Button
-              variant={'outline'}
-              disabled={odooSyncing}
-              onClick={() =>
-                Y(
-                  () => syncAccounts(e),
-                  n === 'ar' ? 'تمت المزامنة مع Odoo ERP' : 'Synced with Odoo ERP',
-                )
-              }
-            >
-              <Icon name={'RefreshCw'} size={16} />
-              {odooSyncing
-                ? n === 'ar'
-                  ? 'جاري المزامنة…'
-                  : 'Syncing…'
-                : n === 'ar'
-                  ? 'مزامنة Odoo'
-                  : 'Odoo Sync'}
-            </Button>
             <Button
               variant={'outline'}
               className={'font-semibold'}
@@ -322,7 +317,7 @@ function App() {
               {f('langSwitch')}
             </Button>
             <div className={'relative'}>
-              <IconBtn icon={'Database'} label={f('dataMenu')} onClick={() => m(!y)} />
+              <IconBtn icon={'Database'} label={f('dataMenu')} disabled={!canWrite} onClick={() => (canWrite ? m(!y) : setReadOnlyPopup(true))} />
               {y && (
                 <React.Fragment>
                   <div className={'fixed inset-0 z-30'} onClick={() => m(!1)} />
@@ -331,7 +326,7 @@ function App() {
                       'absolute end-0 mt-1 z-40 w-64 bg-surface border border-line rounded-lg shadow-xl p-1'
                     }
                   >
-                    <button
+                    {process.env.NODE_ENV === 'development' && <button
                       type={'button'}
                       className={
                         'w-full flex items-center gap-2 text-sm px-3 py-2 rounded-md hover:bg-surface2 text-start'
@@ -352,7 +347,7 @@ function App() {
                     >
                       <Icon name={'RotateCcw'} size={16} />
                       {f('loadSample')}
-                    </button>
+                    </button>}
                     <button
                       type={'button'}
                       className={
@@ -398,6 +393,11 @@ function App() {
           </div>
         </header>
         <AppHint />
+        {!canWrite && <div className={'rounded-lg border border-warn/40 bg-warn/10 px-4 py-2 text-xs font-semibold text-warn'}>
+            {n === 'ar'
+              ? 'عرض فقط'
+              : 'Read only'}
+          </div>}
         <nav
           className={
             'app-tabs sticky z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-bg/95 backdrop-blur border-b border-line'
@@ -451,7 +451,7 @@ function App() {
                     <button
                       key={x.id}
                       type={'button'}
-                      onClick={() => T(x)}
+                      onClick={() => (canWrite ? T(x) : setReadOnlyPopup(true))}
                       className={
                         'min-w-0 text-start rounded-md bg-surface border border-line hover:border-crit/50 px-3 py-2 flex items-center justify-between gap-3'
                       }
@@ -627,7 +627,7 @@ function App() {
                         <li key={x.id}>
                           <button
                             type={'button'}
-                            onClick={() => T(x)}
+                            onClick={() => (canWrite ? T(x) : setReadOnlyPopup(true))}
                             className={
                               'w-full text-start px-4 py-2.5 flex items-center gap-3 hover:bg-surface2/60'
                             }
@@ -666,34 +666,38 @@ function App() {
               liabilities={s}
               store={e}
               run={Y}
-              onAdd={() => T({})}
-              onEdit={(x) => T(x)}
+              onAdd={() => (canWrite ? T({}) : setReadOnlyPopup(true))}
+              onEdit={(x) => (canWrite ? T(x) : setReadOnlyPopup(true))}
               onDelete={(x) =>
-                x.virtual
-                  ? W(f('vlDel'), !0)
-                  : E({
-                      danger: !0,
-                      title: f('delLiabT'),
-                      body: f('delLiabB', x.beneficiary, money(x.amount), x.dueDate),
-                      action: f('del'),
-                      onConfirm: () => Y(() => e.deleteLiability(x.id), f('liabDeleted')),
-                    })
+                !canWrite
+                  ? setReadOnlyPopup(true)
+                  : x.virtual
+                    ? W(f('vlDel'), !0)
+                    : E({
+                        danger: !0,
+                        title: f('delLiabT'),
+                        body: f('delLiabB', x.beneficiary, money(x.amount), x.dueDate),
+                        action: f('del'),
+                        onConfirm: () => Y(() => e.deleteLiability(x.id), f('liabDeleted')),
+                      })
               }
             />
             <AccountsSection
               accounts={t}
               store={e}
               run={Y}
-              onAdd={() => h({})}
-              onEdit={(x) => h(x)}
+              onAdd={() => (canWrite ? h({}) : setReadOnlyPopup(true))}
+              onEdit={(x) => (canWrite ? h(x) : setReadOnlyPopup(true))}
               onDelete={(x) =>
-                E({
-                  danger: !0,
-                  title: f('delAccT'),
-                  body: f('delAccB', x.bank, x.name),
-                  action: f('del'),
-                  onConfirm: () => Y(() => e.deleteAccount(x.id), f('accDeleted')),
-                })
+                !canWrite
+                  ? setReadOnlyPopup(true)
+                  : E({
+                      danger: !0,
+                      title: f('delAccT'),
+                      body: f('delAccB', x.bank, x.name),
+                      action: f('del'),
+                      onConfirm: () => Y(() => e.deleteAccount(x.id), f('accDeleted')),
+                    })
               }
             />
           </React.Fragment>
@@ -721,8 +725,8 @@ function App() {
               gap: '1.25rem',
             }}
           >
-            <LiabAlerts liabilities={s} />
-            <LiabCountdown liabilities={s} onEdit={(x) => T(x)} />
+            <LiabAlerts liabilities={s} financeDatabase={e.database} />
+            <LiabCountdown liabilities={s} onEdit={(x) => (canWrite ? T(x) : setReadOnlyPopup(true))} />
             <MaturitiesSection liabilities={s} guarantees={o} />
           </div>
         )}
@@ -753,6 +757,16 @@ function App() {
         )}
         {P === 'invoices' && (
           <InvoicesSection invoices={c} meta={a} onFile={ae} busy={R} store={e} ask={E} run={Y} />
+        )}
+        {isAdmin && (
+          <details className="my-4 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
+            <summary className="cursor-pointer text-xs font-semibold text-amber-900">
+              رفع مؤقت لقاعدة البيانات (استيراد JSON) · Temporary Database Upload (Import Finance JSON)
+            </summary>
+            <div className="mt-3">
+              <FinanceImportPanel onImported={() => window.location.reload()} />
+            </div>
+          </details>
         )}
         <footer className={'text-[11px] text-muted pb-4 leading-6'}>{f('footer')}</footer>
         <Modal open={!!S} onClose={() => h(null)} title={S && S.id ? f('accEditT') : f('accAddT')}>
@@ -810,7 +824,7 @@ function App() {
                       key={x.id}
                       l={x}
                       onEdit={(l) => {
-                        (_(null), T(l));
+                        (_(null), canWrite ? T(l) : setReadOnlyPopup(true));
                       }}
                     />
                   ))}
@@ -829,9 +843,11 @@ function App() {
                 onClick={() => {
                   const x = L.date;
                   (_(null),
-                    T({
-                      dueDate: x,
-                    }));
+                    canWrite
+                      ? T({
+                          dueDate: x,
+                        })
+                      : setReadOnlyPopup(true));
                 }}
               >
                 <Icon name={'Plus'} size={16} />
@@ -856,6 +872,7 @@ function App() {
           </div>
         )}
       </div>
+      <ReadOnlyModal open={readOnlyPopup} onClose={() => setReadOnlyPopup(false)} lang={n} />
       <WshChrome language={n} />
     </LangCtx.Provider>
   );

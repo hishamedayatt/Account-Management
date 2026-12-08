@@ -25,8 +25,8 @@ function ProjectReportCard({ project, selected, checked, choose, check, saveEmai
       <span className={`pill ${isDue(days) ? 'amber' : 'good'}`} style={{ fontSize: 11 }}>{isDue(days) ? 'due · مستحق' : `sent ${days}d ago`}</span>
     </div>
     <div className="mt-1 text-[11.5px]" style={muted}>{project.code} · last sent: {fmtDate(parseDateInput(project.lastReportSent)) || 'never'}</div>
-    <input type="text" className="rp-pm" dir="auto" aria-label={`Project manager email for ${project.name}`} placeholder="Project manager email · بريد مدير المشروع" value={email} onChange={(event) => setEmail(event.target.value)} onBlur={() => {
-      if (!saveEmail(email.trim())) setEmail(project.pmEmail || '');
+    <input type="text" className="rp-pm" dir="auto" aria-label={`Project manager email for ${project.name}`} placeholder="Project manager email · بريد مدير المشروع" value={email} onChange={(event) => setEmail(event.target.value)} onBlur={async () => {
+      if (!await saveEmail(email.trim())) setEmail(project.pmEmail || '');
     }} />
   </div>;
 }
@@ -63,13 +63,13 @@ export function WeeklyReport({ projects, orders, rates, projectId, chooseProject
     }
   }
 
-  function saveEmail(item, email) {
+  async function saveEmail(item, email) {
     if (email === (item.pmEmail || '')) return true;
     if (email && !validRecipients(email)) {
       setStatus('Invalid project manager email.');
       return false;
     }
-    if (!saveProjectDetails(item.id, { pmEmail: email })) {
+    if (!await saveProjectDetails(item.id, { pmEmail: email })) {
       setStatus('Could not save the project manager email.');
       return false;
     }
@@ -78,8 +78,8 @@ export function WeeklyReport({ projects, orders, rates, projectId, chooseProject
     return true;
   }
 
-  function markSent(item) {
-    if (recordReport(item.id)) {
+  async function markSent(item) {
+    if (await recordReport(item.id)) {
       setStatus('Report date recorded · تم تسجيل تاريخ التقرير');
       setChecked((current) => ({ ...current, [item.id]: false }));
     } else setStatus('Could not save the report date.');

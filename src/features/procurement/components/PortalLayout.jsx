@@ -9,7 +9,7 @@ export const projectTabs = [
   ['payments', '💰 الدفعات والمطالبات · Payments'], ['shipments', '🚢 الشحنات · Shipments'],
 ];
 
-export function PortalHeader({ ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, syncOdoo, syncing, lang, toggleLang }) {
+export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, lang, toggleLang }) {
   const { dict } = useProcT();
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
@@ -39,17 +39,16 @@ export function PortalHeader({ ready, supplierCount, zoom, changeZoom, show, exp
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span id="syncBadge" className={`pill ${ready ? 'amber' : 'muted'}`}><i className="dot" /><span>{ready ? dict.localSaved : dict.connecting}</span></span>
+          <span id="syncBadge" className={`pill ${ready ? 'amber' : 'muted'}`}><i className="dot" /><span>{ready ? (canWrite ? dict.localSaved : dict.readOnly) : dict.connecting}</span></span>
           <button className="btn btn-sm btn-accent" id="btnFollowups" title="Review suppliers due for the 15-day follow-up" type="button" onClick={() => show('follow-ups')}>📧 {dict.followUps} <span className="num">{supplierCount > 0 ? `(${supplierCount})` : ''}</span></button>
-          <button className="btn btn-sm" id="btnOdooSync" title="Sync purchase orders and shipments from Odoo ERP" type="button" disabled={syncing} onClick={syncOdoo}>{syncing ? `⏳ ${dict.syncing}` : `🔄 ${dict.odooSync}`}</button>
           <button className="btn btn-sm" id="btnReport" title="Weekly summary report to the project manager" type="button" onClick={() => show('report')}>📊 {dict.weeklyReport}</button>
           <button className="btn btn-sm font-semibold" id="btnLang" type="button" aria-label={dict.langSwitchLabel} onClick={toggleLang}>🌐 {dict.langSwitch}</button>
           <span className="more-wrap" ref={menu}>
             <button className="btn btn-sm" type="button" id="btnMore" title="More tools" aria-expanded={open} aria-controls="morePop" onClick={() => setOpen(!open)}>⋯ {dict.more}</button>
             <div className="more-pop" id="morePop" hidden={!open}>
               <button className="btn btn-sm" type="button" onClick={() => run(exportCsv)}>⬇ {dict.exportCsv}</button>
-              <button className="btn btn-sm" type="button" onClick={() => run(importCsv)}>{dict.importCsv}</button>
-              <button className="btn btn-sm" type="button" onClick={() => run(() => show('rates'))}>{dict.exchangeRates}</button>
+              <button className="btn btn-sm" type="button" disabled={!canWrite} onClick={() => run(importCsv)}>{dict.importCsv}</button>
+              <button className="btn btn-sm" type="button" disabled={!canWrite} onClick={() => run(() => show('rates'))}>{dict.exchangeRates}</button>
               <span className="zoomctl" title="Text size"><button type="button" aria-label="Decrease text size" onClick={() => changeZoom(-10)}>A−</button><span>{zoom}%</span><button type="button" aria-label="Increase text size" onClick={() => changeZoom(10)}>A+</button></span>
               <button className="btn btn-sm btn-accent" type="button" onClick={() => run(() => show('install'))}>📲 {dict.installApp}</button>
               <button className="btn btn-sm" type="button" onClick={() => run(() => show('help'))}>❔ {dict.setupHelp}</button>

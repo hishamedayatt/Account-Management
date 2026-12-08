@@ -1,4 +1,5 @@
 import './globals.css';
+import { GlobalReadOnlyGuard } from '@/components/GlobalReadOnlyGuard';
 
 export const metadata = {
   title: { default: 'بوابة وشنه', template: '%s | وشنه' },
@@ -13,7 +14,10 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
-      <body>{children}</body>
+      <body>
+        {children}
+        <GlobalReadOnlyGuard />
+      </body>
     </html>
   );
 }

@@ -52,13 +52,13 @@ export default function LoginPage() {
           <div className="flex items-center justify-between gap-3 mb-6">
             <img src="/brand/washnah.png" alt="وشنه Washnah" className="h-11 w-auto" />
             <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-              Odoo ERP SSO
+              Washnah Portal
             </span>
           </div>
 
           <h1 className="text-xl font-bold text-slate-900">تسجيل الدخول · Sign In</h1>
           <p className="text-sm text-slate-500 mt-1">
-            استخدم حساب Odoo الخاص بك. سيتم توجيهك تلقائياً إلى قسم المشتريات أو المالية.
+            سجّل الدخول بحسابك. سيتم توجيهك تلقائياً إلى قسم المشتريات أو المالية.
           </p>
 
           {error && (
@@ -74,7 +74,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
             <div>
               <label htmlFor="login-username" className="block text-sm font-medium text-slate-700 mb-1.5">
-                البريد الإلكتروني أو اسم المستخدم · Odoo Username
+                البريد الإلكتروني أو اسم المستخدم · Username
               </label>
               <div className="relative">
                 <User className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -94,7 +94,7 @@ export default function LoginPage() {
 
             <div>
               <label htmlFor="login-password" className="block text-sm font-medium text-slate-700 mb-1.5">
-                كلمة المرور أو مفتاح API · Password / API Key
+                كلمة المرور · Password
               </label>
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -132,37 +132,8 @@ export default function LoginPage() {
           </form>
 
           <p className="mt-5 text-xs text-slate-400 text-center">
-            مخصص فقط لموظفي قسم المشتريات (Procurement) والمالية (Finance)
+            دخول حسب الصلاحيات: مدير النظام · المشتريات · المالية · عرض فقط
           </p>
-
-          <div className="mt-5 pt-4 border-t border-slate-200">
-            <p className="text-xs font-semibold text-slate-500 mb-2 text-center">
-              حسابات تجريبية للاختبار · Test Accounts (Password: <code dir="ltr">test1234</code>)
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => { setUsername('procurement@washnah.test'); setPassword('test1234'); setError(''); }}
-                className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2 py-1.5 text-xs font-medium text-slate-700"
-              >
-                📦 المشتريات
-              </button>
-              <button
-                type="button"
-                onClick={() => { setUsername('finance@washnah.test'); setPassword('test1234'); setError(''); }}
-                className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2 py-1.5 text-xs font-medium text-slate-700"
-              >
-                💰 المالية
-              </button>
-              <button
-                type="button"
-                onClick={() => { setUsername('sales@washnah.test'); setPassword('test1234'); setError(''); }}
-                className="rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-2 py-1.5 text-xs font-medium text-red-700"
-              >
-                🚫 قسم آخر
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

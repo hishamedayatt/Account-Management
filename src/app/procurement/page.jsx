@@ -1,3 +1,5 @@
+import { dashboardWriteAccess } from '@/lib/auth/modulePermissions';
+import { DashboardAccess } from '@/lib/auth/DashboardAccess';
 import ProcurementPortal from '@/features/procurement/ProcurementPortal';
 import '@fontsource-variable/fraunces/standard.css';
 import '@fontsource/ibm-plex-sans/400.css';
@@ -14,6 +16,7 @@ import './procurement.css';
 
 export const metadata = { title: 'Procurement Tracking Portal' };
 
-export default function ProcurementPage() {
-  return <ProcurementPortal />;
+export default async function ProcurementPage() {
+  const access = await dashboardWriteAccess('procurement');
+  return <DashboardAccess canWrite={access.allowed}><ProcurementPortal /></DashboardAccess>;
 }

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from '../translations';
-import { SAMPLE_ACCOUNTS, SAMPLE_LIABILITIES, setLinks, uid, virtualLiabs } from '../model';
+import { setLinks, uid, virtualLiabs } from '../model';
 import { getAccountsDatabase } from './accountsDatabase';
 
-function useStore() {
+function useStore(canWrite, denyChange) {
   const [e, t] = useState('loading'),
     [s, o] = useState([]),
     [r, c] = useState([]),
@@ -19,10 +19,10 @@ function useStore() {
     let D = [],
       C = !1;
     const y = () => {
-      C || (o(SAMPLE_ACCOUNTS), c(SAMPLE_LIABILITIES), i([]), u(null), t('local'));
+      if (!C) t('unavailable');
     };
     return (
-      getAccountsDatabase(SAMPLE_ACCOUNTS, SAMPLE_LIABILITIES)
+      getAccountsDatabase(canWrite)
         .then((w) => {
           if (C) return;
           if (!w) return y();
@@ -97,12 +97,12 @@ function useStore() {
               ),
             ));
         })
-        .catch(y),
+        .catch(() => { if (!C) t('unavailable'); }),
       () => {
         ((C = !0), D.forEach((w) => w && w()));
       }
     );
-  }, []);
+  }, [canWrite]);
   const E = useMemo(() => {
     const D = ({ id: B, ...P }) => P,
       C = () => j.current,
@@ -292,10 +292,23 @@ function useStore() {
       },
     };
   }, [e, s, r, a, n, d, $, tn]);
+  const actions = useMemo(() => {
+    if (canWrite && e === 'db') return E;
+    if (canWrite) {
+      const unavailable = async () => { throw new Error('Account data unavailable'); };
+      return Object.fromEntries(Object.keys(E).map((key) => [key, unavailable]));
+    }
+    async function denied() {
+      denyChange();
+      throw new Error('Read-only access');
+    }
+    return Object.fromEntries(Object.keys(E).map((key) => [key, denied]));
+  }, [E, e, canWrite, denyChange]);
   useMemo(() => setLinks(a, r), [a, r]);
   const vL = useMemo(() => virtualLiabs(a, r), [a, r]),
     effL = useMemo(() => (vL.length ? [...r, ...vL] : r), [r, vL]);
   return {
+    database: j.current,
     followup: fuD,
     mode: e,
     accounts: s,
@@ -307,7 +320,7 @@ function useStore() {
     regsnap: $,
     projects: L,
     tenders: tn,
-    ...E,
+    ...actions,
   };
 }
 

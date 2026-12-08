@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { authenticateOdooEmployee } from '@/lib/auth/odooAuth';
-import { SESSION_COOKIE, moduleHomePath, signSessionToken } from '@/lib/auth/session';
-import { handleOdooRouteError } from '@/lib/odoo/routeHelpers';
+import { AuthError, authenticateEmployee } from '@/lib/auth/localAuth';
+import { homePathForRole } from '@/lib/auth/rbac';
+import { SESSION_COOKIE, signSessionToken } from '@/lib/auth/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,9 +21,9 @@ export async function POST(request) {
       );
     }
 
-    const user = await authenticateOdooEmployee(username, password);
+    const user = await authenticateEmployee(username, password);
     const token = await signSessionToken(user);
-    const redirectTo = moduleHomePath(user.module);
+    const redirectTo = homePathForRole(user.role);
 
     const response = NextResponse.json({
       ok: true,
@@ -41,6 +41,12 @@ export async function POST(request) {
 
     return response;
   } catch (error) {
-    return handleOdooRouteError(error);
+    if (error instanceof AuthError) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: error.statusCode });
+    }
+    return NextResponse.json(
+      { ok: false, error: error?.message || 'Unexpected server error' },
+      { status: 500 },
+    );
   }
 }

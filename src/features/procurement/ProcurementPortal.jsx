@@ -5,7 +5,10 @@ import { downloadCsv } from '@/lib/download';
 import { derivePO, deriveShip, todayUTC, toISODate } from './model';
 import { exportOrders, importOrders } from './orderCsv';
 import { useProcurementData } from './useProcurementData';
-import { useOdooSync } from '@/lib/odoo/useOdooSync';
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
+import { useCurrentUser } from '@/lib/auth/useCurrentUser';
+import { canManageUsers } from '@/lib/auth/rbac';
+import { ReadOnlyModal } from '@/components/ReadOnlyModal';
 import { ProcLangCtx } from './i18n';
 import { Dialog } from './components/Controls';
 import { filterOrders, OrderTable, PurchaseOrderForm } from './components/Orders';
@@ -14,6 +17,7 @@ import { ProjectOverview, ProjectTiles } from './components/ProjectOverview';
 import { ShipmentForm, Shipments } from './components/Shipments';
 import { ExchangeRates, FollowUps, ProjectForm, HelpDialog, InstallDialog } from './components/PortalTools';
 import { DetailBar, HomeMessages, HubLink, PortalFooter, PortalHeader, projectTabs } from './components/PortalLayout';
+import { ProcurementImportPanel } from './components/ProcurementImportPanel';
 import { WeeklyReport } from './components/WeeklyReport';
 
 const allProjects = '__all__';
@@ -31,8 +35,11 @@ function currentTab() {
 }
 
 export default function ProcurementPortal() {
-  const { data, ready, changeData, storageError } = useProcurementData();
-  const { syncing, syncProcurement } = useOdooSync();
+  const canWrite = useDashboardWriteAccess();
+  const authUser = useCurrentUser();
+  const isAdmin = canManageUsers(authUser?.role);
+  const [readOnlyPopup, setReadOnlyPopup] = useState(false);
+  const { data, ready, changeData, storageError } = useProcurementData(canWrite, () => setReadOnlyPopup(true));
   const [projectId, setProjectId] = useState(allProjects);
   const [tab, setTab] = useState('home');
   const [filters, setFilters] = useState(defaultFilters);
@@ -44,6 +51,7 @@ export default function ProcurementPortal() {
   const [installEvent, setInstallEvent] = useState(null);
   const [hideInstall, setHideInstall] = useState(false);
   const importInput = useRef(null);
+  const recordSavePending = useRef(false);
   const { orders, projects, shipments, rates } = data;
   const project = projects.find(({ id }) => id === projectId);
   const projectOrders = project ? orders.filter((order) => order.projectId === projectId) : orders;
@@ -108,7 +116,13 @@ export default function ProcurementPortal() {
     }
     setDialog(null);
   }
-  function show(type, extra = {}) { setDialog({ type, ...extra }); }
+  function show(type, extra = {}) {
+    if (!canWrite && ['project', 'order', 'shipment', 'rates', 'remove'].includes(type)) {
+      setReadOnlyPopup(true);
+      return;
+    }
+    setDialog({ type, ...extra });
+  }
 
   function changeZoom(delta) {
     const next = Math.min(150, Math.max(70, zoom + delta));
@@ -121,13 +135,19 @@ export default function ProcurementPortal() {
     try { localStorage.setItem('instCtaHidden', '1'); } catch {}
   }
 
-  function saveRecord(collection, record, success, afterSave) {
-    const updatedAt = new Date().toISOString();
-    const complete = { createdAt: updatedAt, ...record, id: record.id || crypto.randomUUID(), updatedAt };
-    if (changeData((current) => ({ ...current, [collection]: upsert(current[collection], complete) }))) {
-      close();
-      notify(success);
-      afterSave?.(complete);
+  async function saveRecord(collection, record, success, afterSave) {
+    if (recordSavePending.current) return;
+    recordSavePending.current = true;
+    try {
+      const updatedAt = new Date().toISOString();
+      const complete = { createdAt: updatedAt, ...record, id: record.id || crypto.randomUUID(), updatedAt };
+      if (await changeData((current) => ({ ...current, [collection]: upsert(current[collection], complete) }))) {
+        close();
+        notify(success);
+        afterSave?.(complete);
+      }
+    } finally {
+      recordSavePending.current = false;
     }
   }
 
@@ -156,7 +176,7 @@ export default function ProcurementPortal() {
     try {
       const imported = importOrders(await file.text(), projects, project?.id || projects[0]?.id);
       if (!imported.length) return notify('CSV has no purchase orders to import.');
-      if (updateOrders((list) => [...list, ...imported.map((record) => ({ ...record, id: crypto.randomUUID() }))])) {
+      if (await updateOrders((list) => [...list, ...imported.map((record) => ({ ...record, id: crypto.randomUUID() }))])) {
         notify(`Imported ${imported.length} purchase orders.`);
         go('orders');
       }
@@ -165,19 +185,19 @@ export default function ProcurementPortal() {
     }
   }
 
-  function removeRecord() {
+  async function removeRecord() {
     const { collection, record } = dialog;
-    if (changeData((current) => ({ ...current, [collection]: current[collection].filter(({ id }) => id !== record.id) }))) {
+    if (await changeData((current) => ({ ...current, [collection]: current[collection].filter(({ id }) => id !== record.id) }))) {
       close();
-      notify(collection === 'orders' ? 'Purchase order deleted · تم حذف أمر الشراء' : 'Shipment deleted · تم حذف الشحنة', () => {
-        if (changeData((current) => current[collection].some(({ id }) => id === record.id)
+      notify(collection === 'orders' ? 'Purchase order deleted · تم حذف أمر الشراء' : 'Shipment deleted · تم حذف الشحنة', async () => {
+        if (await changeData((current) => current[collection].some(({ id }) => id === record.id)
           ? current : { ...current, [collection]: [...current[collection], record] })) notify('Restored · تمت الاستعادة');
       });
     }
   }
 
-  function recordFollowUp(ids) {
-    if (updateOrders((list) => list.map((order) => ids.includes(order.id) ? { ...order, lastFollowupDate: toISODate(todayUTC()) } : order))) {
+  async function recordFollowUp(ids) {
+    if (await updateOrders((list) => list.map((order) => ids.includes(order.id) ? { ...order, lastFollowupDate: toISODate(todayUTC()) } : order))) {
       notify('Marked as sent — Last Follow-up Date updated');
       if (dialog.order) close();
     }
@@ -189,26 +209,28 @@ export default function ProcurementPortal() {
     try { localStorage.setItem('wsh_proc_lang', next); } catch {}
   }
 
+  if (!ready) return <main className="p-8 text-center" role={storageError ? 'alert' : 'status'}>
+    {storageError ? (lang === 'ar' ? 'تعذّر تحميل بيانات المشتريات. أعد تحميل الصفحة للمحاولة مجدداً.' : 'Procurement data is unavailable. Reload the page to try again.') :
+      (lang === 'ar' ? 'جارٍ التحميل…' : 'Loading procurement…')}
+  </main>;
+
   return (
     <ProcLangCtx.Provider value={lang}>
-    <div className={`procurement-route ${isHome ? 'home' : `detail sec-${tab}`}${project ? ' one-proj' : ''}${tab === 'shipments' ? ' view-ship' : ''}`} lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ zoom: zoom / 100 }}>
+    <div
+      className={`procurement-route ${isHome ? 'home' : `detail sec-${tab}`}${project ? ' one-proj' : ''}${tab === 'shipments' ? ' view-ship' : ''}`}
+      data-readonly={!canWrite ? 'true' : undefined}
+      lang={lang}
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      style={{ zoom: zoom / 100 }}
+    >
       <div className="min-h-screen" id="appRoot">
-        <PortalHeader ready={ready} supplierCount={supplierGroups.size} zoom={zoom} changeZoom={changeZoom} show={show}
+        <PortalHeader canWrite={canWrite} ready={ready} supplierCount={supplierGroups.size} zoom={zoom} changeZoom={changeZoom} show={show}
           lang={lang} toggleLang={toggleLang}
-          syncing={syncing}
-          syncOdoo={async () => {
-            try {
-              const res = await syncProcurement(changeData);
-              notify(`Synced ${res.counts.orders} POs & ${res.counts.shipments} shipments from Odoo · تمت المزامنة`);
-            } catch (err) {
-              notify(err.message);
-            }
-          }}
           exportCsv={() => downloadCsv(`po-tracker-${project?.id || 'all-projects'}-${toISODate(todayUTC())}.csv`, exportOrders(visibleOrders, projects, rates))}
-          importCsv={() => importInput.current.click()} />
+          importCsv={() => canWrite ? importInput.current.click() : setReadOnlyPopup(true)} />
         <input ref={importInput} type="file" accept=".csv,text/csv" aria-label="Import purchase orders from CSV" onChange={uploadOrders} hidden />
         <main className="mx-auto max-w-[1400px] px-5 py-6">
-          {storageError && <p role="alert" className="mb-4 rounded-lg border border-[var(--critical)] p-3">{storageError}</p>}
+          {storageError && <p role="alert" className={`mb-4 rounded-lg bg-white border border-[var(--critical)] p-3 ${dialog ? "fixed top-4 inset-x-4 z-[9999]" : ""}`}>{storageError}</p>}
           {isHome ? <>
             <HomeMessages projects={projects} followUps={followUps} supplierGroups={supplierGroups} hideInstall={hideInstall} dismissInstall={dismissInstall} show={show} />
             <ProjectTiles projects={projects} orders={orders} shipments={shipments} rates={rates} openProject={selectProject} addProject={() => show('project')} />
@@ -227,9 +249,20 @@ export default function ProcurementPortal() {
                 {tab === 'payments' && <Payments orders={projectOrders} projects={projects} project={project} supplierFilter={filters.supplier} rates={rates} updateOrders={updateOrders} />}
               </div>}
           </>}
+          {isAdmin && (
+            <details className="my-4 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
+              <summary className="cursor-pointer text-xs font-semibold text-amber-900">
+                رفع مؤقت لقاعدة البيانات (استيراد JSON) · Temporary Database Upload (Import Procurement JSON)
+              </summary>
+              <div className="mt-3">
+                <ProcurementImportPanel onImported={() => window.location.reload()} />
+              </div>
+            </details>
+          )}
           <PortalFooter count={projects.length} />
         </main>
       </div>
+      <ReadOnlyModal open={readOnlyPopup} onClose={() => setReadOnlyPopup(false)} lang={lang} />
       <HubLink />
       <div className={`toast${notice ? ' show' : ''}${notice?.undo ? ' has-action' : ''}`} role="status">
         {notice && <><span>{notice.message}</span>{notice.undo && <button className="toast-undo" type="button" onClick={notice.undo}>Undo · تراجع</button>}</>}
@@ -237,12 +270,12 @@ export default function ProcurementPortal() {
       {dialog?.type === 'project' && <ProjectForm project={dialog.record} close={close} save={(record) => saveRecord('projects', record, dialog.record ? 'Project saved.' : 'Project created', (saved) => setProjectId(saved.id))} />}
       {dialog?.type === 'order' && <PurchaseOrderForm projects={projects} defaultProject={projectId} close={close} save={(record) => saveRecord('orders', record, 'Purchase order added')} />}
       {dialog?.type === 'shipment' && <ShipmentForm order={dialog.order} orders={projectOrders} close={close} save={(record) => saveRecord('shipments', record, 'تم التحويل لتقرير الشحنات · Added to shipments')} />}
-      {dialog?.type === 'rates' && <ExchangeRates rates={rates} close={close} save={(nextRates) => {
-        if (changeData((current) => ({ ...current, rates: nextRates }))) { close(); notify('Exchange rates saved.'); }
+      {dialog?.type === 'rates' && <ExchangeRates rates={rates} close={close} save={async (nextRates) => {
+        if (await changeData((current) => ({ ...current, rates: nextRates }))) { close(); notify('Exchange rates saved.'); }
       }} />}
       {dialog?.type === 'follow-ups' && <FollowUps order={dialog.order} orders={followUps} projects={projects} close={close} recordContact={recordFollowUp} notify={notify}
-        saveEmail={(ids, email) => {
-          if (updateOrders((list) => list.map((order) => ids.includes(order.id) ? { ...order, supplierEmail: email } : order))) notify(`Email saved to ${ids.length} PO${ids.length === 1 ? '' : 's'}`);
+        saveEmail={async (ids, email) => {
+          if (await updateOrders((list) => list.map((order) => ids.includes(order.id) ? { ...order, supplierEmail: email } : order))) notify(`Email saved to ${ids.length} PO${ids.length === 1 ? '' : 's'}`);
         }} />}
       {dialog?.type === 'report' && <WeeklyReport projects={projects} orders={orders} rates={rates} projectId={reportProjectId || project?.id}
         chooseProject={setReportProjectId} close={close}
