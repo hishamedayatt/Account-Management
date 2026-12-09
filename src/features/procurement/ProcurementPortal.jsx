@@ -6,8 +6,6 @@ import { derivePO, deriveShip, todayUTC, toISODate } from './model';
 import { exportOrders, importOrders } from './orderCsv';
 import { useProcurementData } from './useProcurementData';
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
-import { useCurrentUser } from '@/lib/auth/useCurrentUser';
-import { canManageUsers } from '@/lib/auth/rbac';
 import { ReadOnlyModal } from '@/components/ReadOnlyModal';
 import { Notice } from '@/components/Notice';
 import { ProcLangCtx } from './i18n';
@@ -18,7 +16,6 @@ import { ProjectOverview, ProjectTiles } from './components/ProjectOverview';
 import { ShipmentForm, Shipments } from './components/Shipments';
 import { ExchangeRates, FollowUps, ProjectForm, HelpDialog, InstallDialog } from './components/PortalTools';
 import { DetailBar, HomeMessages, HubLink, PortalFooter, PortalHeader, projectTabs } from './components/PortalLayout';
-import { ProcurementImportPanel } from './components/ProcurementImportPanel';
 import { WeeklyReport } from './components/WeeklyReport';
 
 const allProjects = '__all__';
@@ -37,8 +34,6 @@ function currentTab() {
 
 export default function ProcurementPortal() {
   const canWrite = useDashboardWriteAccess();
-  const authUser = useCurrentUser();
-  const isAdmin = canManageUsers(authUser?.role);
   const [readOnlyPopup, setReadOnlyPopup] = useState(false);
   const { data, ready, changeData, storageError } = useProcurementData(canWrite, () => setReadOnlyPopup(true));
   const [projectId, setProjectId] = useState(allProjects);
@@ -250,16 +245,6 @@ export default function ProcurementPortal() {
                 {tab === 'payments' && <Payments orders={projectOrders} projects={projects} project={project} supplierFilter={filters.supplier} rates={rates} updateOrders={updateOrders} />}
               </div>}
           </>}
-          {isAdmin && (
-            <details className="my-4 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
-              <summary className="cursor-pointer text-xs font-semibold text-amber-900">
-                رفع مؤقت لقاعدة البيانات (استيراد JSON) · Temporary Database Upload (Import Procurement JSON)
-              </summary>
-              <div className="mt-3">
-                <ProcurementImportPanel onImported={() => window.location.reload()} />
-              </div>
-            </details>
-          )}
           <PortalFooter count={projects.length} />
         </main>
       </div>

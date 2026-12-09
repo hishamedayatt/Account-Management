@@ -1,6 +1,4 @@
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
-import { useCurrentUser } from '@/lib/auth/useCurrentUser';
-import { canManageUsers } from '@/lib/auth/rbac';
 import { useStore } from './data/useAccountsStore';
 import { ReadOnlyModal } from '@/components/ReadOnlyModal';
 import { DICT, LangCtx, MONTHS, useCallback, useEffect, useMemo, useState } from './translations';
@@ -50,13 +48,10 @@ import { FacilitiesSection, GuaranteesSection } from './sections/FacilitiesSecti
 import { ReportsSection } from './sections/ReportsSection';
 import { AccountForm, LiabilityForm } from './components/forms';
 import { Notice } from '@/components/Notice';
-import { FinanceImportPanel } from './components/FinanceImportPanel';
 import { accountLogo, accountMark, accountWatermark } from './assets';
 
 function App() {
   const canWrite = useDashboardWriteAccess(),
-    authUser = useCurrentUser(),
-    isAdmin = canManageUsers(authUser?.role),
     [readOnlyPopup, setReadOnlyPopup] = useState(false),
     denyChange = useCallback(() => setReadOnlyPopup(true), []),
     e = useStore(canWrite, denyChange),
@@ -765,16 +760,6 @@ function App() {
         )}
         {P === 'invoices' && (
           <InvoicesSection invoices={c} meta={a} onFile={ae} busy={R} store={e} ask={E} run={Y} />
-        )}
-        {isAdmin && (
-          <details className="my-4 rounded-xl border border-amber-200 bg-amber-50/40 p-3">
-            <summary className="cursor-pointer text-xs font-semibold text-amber-900">
-              رفع مؤقت لقاعدة البيانات (استيراد JSON) · Temporary Database Upload (Import Finance JSON)
-            </summary>
-            <div className="mt-3">
-              <FinanceImportPanel onImported={() => window.location.reload()} />
-            </div>
-          </details>
         )}
         <footer className={'text-[11px] text-muted pb-4 leading-6'}>{f('footer')}</footer>
         <Modal open={!!S} onClose={() => h(null)} title={S && S.id ? f('accEditT') : f('accAddT')}>
