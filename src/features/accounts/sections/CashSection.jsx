@@ -1,4 +1,6 @@
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
+import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
+import { alertSettingsForm } from '../data/formSchemas';
 import { MONTHS, WEEKDAYS, useEffect, useLang, useMemo, useRef, useState, useT } from '../translations';
 import {
   BANK_NAMES,
@@ -978,6 +980,7 @@ function AppHint() {
 function LiabAlerts({ liabilities: e, financeDatabase }) {
   const canWrite = useDashboardWriteAccess();
   const language = useLang();
+  const { feedback, validate, clear } = useFormValidation(alertSettingsForm, language);
   const isArabic = language === 'ar';
   const copy = (arabic, english) => isArabic ? arabic : english;
   const separator = isArabic ? '، ' : ', ';
@@ -1178,25 +1181,13 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
   }, [canWrite, c.auto, owner, mcp, cfg, pend.length, to.length]);
   const saveCfg = async (f) => {
     if (!canWrite) return;
-    const bad = [...alList(f.to), ...alList(f.cc)].filter((a) => !AL_RE.test(a));
-    if (bad.length) {
-      setMsg({
-        t: 'err',
-        s: copy('عناوين غير صحيحة: ', 'Invalid addresses: ') + bad.join(separator),
-      });
-      return;
-    }
-    if (!alList(f.to).length) {
-      setMsg({
-        t: 'err',
-        s: copy('أدخل بريداً واحداً على الأقل في «إلى».', 'Enter at least one email address in To.'),
-      });
-      return;
-    }
+    setMsg(null);
+    const values = validate({ to: alList(f.to), cc: alList(f.cc), lead: f.lead });
+    if (!values) return;
     const v = {
-      to: alList(f.to).join(', '),
-      cc: alList(f.cc).join(', '),
-      lead: Math.max(1, Math.min(90, parseInt(f.lead, 10) || 15)),
+      to: values.to.join(', '),
+      cc: values.cc.join(', '),
+      lead: values.lead,
       auto: !!f.auto,
       editedAt: new Date().toISOString(),
     };
@@ -1360,7 +1351,7 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
         </div>
       )}
       {F && (
-        <div className={'al-form'}>
+        <form className={'al-form'} noValidate onSubmit={(event) => { event.preventDefault(); saveCfg(F); }}>
           <label className={'al-f'}>
             <span>{copy('إلى (افصل بين العناوين بفاصلة)', 'To (separate addresses with commas)')}</span>
             <textarea
@@ -1369,12 +1360,15 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
               dir={'ltr'}
               value={F.to}
               onChange={u('to')}
+              {...invalidField(feedback('to'))}
               placeholder={'finance@company.com, cfo@company.com'}
             />
+            <FieldError feedback={feedback('to')} />
           </label>
           <label className={'al-f'}>
             <span>{copy('نسخة (CC) — اختياري', 'CC (optional)')}</span>
-            <textarea className={inputCls} rows={2} dir={'ltr'} value={F.cc} onChange={u('cc')} />
+            <textarea className={inputCls} rows={2} dir={'ltr'} value={F.cc} onChange={u('cc')} {...invalidField(feedback('cc'))} />
+            <FieldError feedback={feedback('cc')} />
           </label>
           <label className={'al-f al-f-s'}>
             <span>{copy('التنبيه قبل الاستحقاق بـ (يوم)', 'Days before the due date')}</span>
@@ -1385,7 +1379,9 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
               max={90}
               value={F.lead}
               onChange={u('lead')}
+              {...invalidField(feedback('lead'))}
             />
+            <FieldError feedback={feedback('lead')} />
           </label>
           <label className={'al-chk'}>
             <input type={'checkbox'} checked={!!F.auto} onChange={u('auto')} />
@@ -1396,15 +1392,15 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
             </span>
           </label>
           <div className={'al-acts'}>
-            <button type={'button'} className={'cd-chip'} onClick={() => setForm(null)}>
+            <button type={'button'} className={'cd-chip'} onClick={() => { clear(); setForm(null); }}>
               {copy('إلغاء', 'Cancel')}
             </button>
-            <button type={'button'} className={'al-btn'} onClick={() => saveCfg(F)}>
+            <button type={'submit'} className={'al-btn'}>
               <Icon name={'Check'} size={15} />
               {copy('حفظ', 'Save')}
             </button>
           </div>
-        </div>
+        </form>
       )}
       {items.length ? (
         <ul className={'al-list'}>

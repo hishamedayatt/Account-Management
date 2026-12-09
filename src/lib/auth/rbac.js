@@ -17,9 +17,8 @@ export function normalizeRole(role, legacyModule = null) {
 }
 
 export function canAccessModule(role, moduleName) {
-  const r = normalizeRole(role);
-  if (r === ROLES.SUPERUSER || r === ROLES.VIEWER) return true;
-  return r === moduleName;
+  return moduleName === ROLES.FINANCE || moduleName === ROLES.PROCUREMENT ||
+    (moduleName === 'users' && canManageUsers(role));
 }
 
 export function canWriteModule(role, moduleName) {

@@ -336,44 +336,6 @@ html[data-theme='dark'] .procurement-route .btn:hover {
   resize: vertical;
 }
 
-.procurement-route .toast {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ink);
-  color: var(--paper);
-  padding: 10px 18px;
-  border-radius: 9px;
-  font-size: 13px;
-  box-shadow: var(--shadow);
-  z-index: 200;
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity 0.2s,
-    transform 0.2s;
-}
-.procurement-route .toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(-4px);
-}
-.procurement-route .toast.has-action {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.procurement-route .toast .toast-undo {
-  background: transparent;
-  color: var(--paper);
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  padding: 3px 10px;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
 .procurement-route .row-del {
   display: inline-flex;
   align-items: center;
@@ -713,20 +675,171 @@ html[data-theme='dark'] .procurement-route .btn:hover {
 
 /* ---------- fit-to-screen table ---------- */
 .procurement-route .ptable {
+  color-scheme: light dark;
+  --ink: light-dark(#1a2034, #f0f3fb);
+  --ink-2: light-dark(#45516b, #c5cfe2);
+  --ink-3: light-dark(#55617b, #acb9d1);
+  --line: light-dark(#dce3ef, #323d53);
+  --line-strong: light-dark(#aab8cf, #53627e);
+  --accent: light-dark(#37459b, #aabcff);
+  --info: light-dark(#2456a2, #a5cbff);
+  --good: light-dark(#176343, #81dfb2);
+  --critical: light-dark(#a32b33, #ff9e98);
+  --amber: light-dark(#86510d, #ffd28b);
+  --po-header: light-dark(#eaf0fa, #252e43);
+  --po-surface: light-dark(#ffffff, #1a2030);
+  --po-stripe: light-dark(#f5f8fd, #202738);
+  --po-hover: light-dark(#eef4ff, #29334a);
+  --po-control: light-dark(#ffffff, #151b2a);
+  --po-action: light-dark(#384998, #394b99);
+  --po-action-hover: light-dark(#29397e, #495cb0);
+  background: var(--po-surface);
+  color: var(--ink);
   width: 100%;
   table-layout: fixed;
-  min-width: 1280px;
+  min-width: 1480px;
+}
+html[data-theme='light'] .procurement-route .ptable {
+  color-scheme: light;
+}
+html[data-theme='dark'] .procurement-route .ptable {
+  color-scheme: dark;
+}
+.procurement-route .ptable thead th {
+  background: var(--po-header);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  padding: 11px 10px;
+}
+.procurement-route .ptable tbody tr {
+  --po-row: var(--po-surface);
+}
+.procurement-route .ptable tbody tr:nth-child(even) {
+  --po-row: var(--po-stripe);
+}
+.procurement-route .ptable tbody tr:hover,
+.procurement-route .ptable tbody tr:focus-within {
+  --po-row: var(--po-hover);
 }
 .procurement-route .ptable td {
+  background: var(--po-row);
+  border-block-end: 1px solid var(--line);
+  padding: 12px 10px;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.procurement-route .ptable tbody td.paycol {
+  background: color-mix(in srgb, var(--po-row) 82%, var(--po-header));
+}
+.procurement-route .ptable :is(th, td):first-child:not([colspan]) {
+  position: sticky;
+  inset-inline-start: 0;
+  border-inline-end: 1px solid var(--line);
+  z-index: 2;
+}
+.procurement-route .ptable thead th:first-child:not([colspan]) {
+  z-index: 6;
+}
+.procurement-route .ptable th.text-right {
+  text-align: right;
+}
 .procurement-route .ptable td .btn {
+  min-height: 34px;
   white-space: normal;
   text-align: center;
 }
-.procurement-route .ptable input[type='date'] {
+.procurement-route .ptable td .btn-accent {
+  background: var(--po-action);
+  border-color: var(--po-action);
+  color: #fff;
+}
+.procurement-route .ptable td .btn-accent:hover {
+  background: var(--po-action-hover);
+}
+.procurement-route .ptable :is(input[type='date'], input[type='number'], select) {
   max-width: 100%;
   min-width: 0;
+  min-height: 30px;
+  font-family: inherit;
+}
+.procurement-route .ptable :is(input[type='date'].editable:not(.mt-1), select[data-field='manualStatus']) {
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--po-control);
+  color: var(--ink);
+}
+.procurement-route .ptable select[data-field='manualStatus'] {
+  width: 100%;
+  font-size: 13px;
+}
+.procurement-route .ptable select option {
+  background: var(--po-control);
+  color: var(--ink);
+}
+.procurement-route .ptable :is(.notes-box, .reqno, .credit input, .cursel) {
+  background: var(--po-control);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.procurement-route .ptable .notes-box::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.procurement-route .ptable [contenteditable] {
+  margin-inline: -3px;
+  padding-inline: 3px;
+}
+.procurement-route .ptable :is(.price-lbl, .reqno-lbl, .slot-h, .mini-lbl, .pcd.mute) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.procurement-route .ptable .slot {
+  background: var(--po-control);
+  border-color: var(--line);
+}
+.procurement-route .ptable .pcd {
+  container-type: inline-size;
+}
+.procurement-route .ptable .pcd-b {
+  box-shadow: none;
+}
+.procurement-route .ptable .pcd-b i {
+  opacity: 1;
+}
+@container (min-width: 112px) {
+  .procurement-route .ptable .pcd-g {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .procurement-route .ptable .pcd-b {
+    padding: 4px 0;
+  }
+  .procurement-route .ptable .pcd-b b {
+    font-size: 13px;
+  }
+  .procurement-route .ptable .pcd-b i {
+    display: block;
+    font-size: 9px;
+    line-height: 1.2;
+  }
+}
+.procurement-route .ptable select.paysel {
+  width: 100%;
+  padding-inline: 5px;
+}
+.procurement-route .ptable .row-del {
+  min-height: 30px;
+  opacity: 1;
+}
+.procurement-route .ptable :is(button, input, select, textarea, [contenteditable]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .procurement-route .mini-lbl {
   font-size: 11px;
@@ -2821,20 +2934,98 @@ html[data-theme='dark'] .procurement-route {
 .procurement-route[data-readonly='true'] #tileAdd,
 .procurement-route[data-readonly='true'] #btnAddPO,
 .procurement-route[data-readonly='true'] #btnAddShip,
-.procurement-route[data-readonly='true'] #poTableBody input,
-.procurement-route[data-readonly='true'] #poTableBody select,
-.procurement-route[data-readonly='true'] #poTableBody textarea,
-.procurement-route[data-readonly='true'] #poTableBody [contenteditable],
-.procurement-route[data-readonly='true'] #poTableBody .editable,
-.procurement-route[data-readonly='true'] #poTableBody label,
-.procurement-route[data-readonly='true'] #poTableBody button:not([data-view]),
-.procurement-route[data-readonly='true'] #shipBody input,
-.procurement-route[data-readonly='true'] #shipBody select,
-.procurement-route[data-readonly='true'] #shipBody textarea,
-.procurement-route[data-readonly='true'] #shipBody button,
-.procurement-route[data-readonly='true'] .claims-bar .btn-accent,
-.procurement-route[data-readonly='true'] .claims-head .btn-ghost {
-  opacity: 0.4 !important;
+.procurement-route[data-readonly='true'] #shipBody .ship-del,
+.procurement-route[data-readonly='true'] #shipBody textarea:placeholder-shown,
+.procurement-route[data-readonly='true'] #claimsSection .claims-x,
+.procurement-route[data-readonly='true'] #claimsSection .claims-head .btn-ghost,
+.procurement-route[data-readonly='true'] #claimsSection .claims-bar > :is(.lbl:first-child, select, input, .btn-accent, .flex-1),
+.procurement-route[data-readonly='true'] #morePop button:disabled,
+.procurement-route[data-readonly='true'] .card:has(:is(.ptable, .stable)) > .border-t > span:last-child {
+  display: none;
+}
+
+html .procurement-route[data-readonly='true'] {
+  color-scheme: light dark;
+  --ink-2: light-dark(#44516a, #c5cfe2);
+  --ink-3: light-dark(#53617b, #aebbce);
+  --good: light-dark(#166044, #81dfb2);
+  --critical: light-dark(#a32b33, #ff9e98);
+  --amber: light-dark(#86510d, #ffd28b);
+  --viewer-heading: light-dark(#e9eff9, #252e43);
+  --viewer-border: light-dark(#d4ddec, #3c4860);
+  --viewer-stripe: light-dark(#f4f7fc, #202738);
+}
+html[data-theme='light'] .procurement-route[data-readonly='true'] {
+  color-scheme: light;
+}
+html[data-theme='dark'] .procurement-route[data-readonly='true'] {
+  color-scheme: dark;
+}
+.procurement-route[data-readonly='true'] #syncBadge {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--info);
+  border: 1px solid var(--viewer-border);
+  background: var(--info-soft);
+}
+.procurement-route[data-readonly='true'] #syncBadge .dot {
+  background: currentColor;
+}
+.procurement-route[data-readonly='true'] :is(.stable, .claims-tbl, .mdetail table, .cs-card table) thead th {
+  color: var(--ink);
+  background: var(--viewer-heading);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+.procurement-route[data-readonly='true'] :is(.stable, .claims-tbl, .mdetail table, .cs-card table) td {
+  line-height: 1.45;
+}
+.procurement-route[data-readonly='true'] #shipBody tr:not(.grp-proj, .grp-org):nth-child(even) > td {
+  background: var(--viewer-stripe);
+}
+.procurement-route[data-readonly='true'] #shipBody td {
+  border-block-end: 1px solid var(--viewer-border);
+}
+.procurement-route[data-readonly='true'] #shipBody :is(input, select, textarea, button) {
   pointer-events: none !important;
-  cursor: not-allowed !important;
+  cursor: default !important;
+}
+.procurement-route[data-readonly='true'] #shipBody :is(input, select, textarea) {
+  min-height: 30px;
+  font-size: 13px;
+}
+.procurement-route[data-readonly='true'] #shipBody :is(input, textarea)::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+.procurement-route[data-readonly='true'] #shipBody .docchip {
+  border-style: solid;
+}
+.procurement-route[data-readonly='true'] #claimsSection .claims-bar {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.procurement-route[data-readonly='true'] :is(.db-tab, .ship-bar input, .ship-bar select, .cv-seg button, .claims-head .btn, .fchip):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Keep record values readable when editing is unavailable. */
+.procurement-route[data-readonly='true'] #poTableBody :is(input, select, textarea, [contenteditable], .editable, label, button:not([data-view])) {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+.procurement-route[data-readonly='true'] #poTableBody :is(.row-del, .ship-btn, .add-slot, td:last-child > div > button, .notes-box:placeholder-shown) {
+  display: none;
+}
+.procurement-route[data-readonly='true'] #poTableBody :is(.notes-box, .reqno) {
+  border-style: solid;
+}
+.procurement-route[data-readonly='true'] :is(#poTableBody, #shipBody) input[type='date']::-webkit-calendar-picker-indicator {
+  visibility: hidden;
+}
+.procurement-route[data-readonly='true'] #poTableBody .pcd.late .pcd-b.sec b {
+  animation: none;
 }

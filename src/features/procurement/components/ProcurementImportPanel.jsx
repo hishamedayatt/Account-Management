@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Notice } from '@/components/Notice';
+import { jsonImportFile } from '@/lib/formValidation';
 import { MAX_PROCUREMENT_IMPORT_BYTES, parseProcurementImport } from '../procurementImport';
 
+const procurementBackup = jsonImportFile(MAX_PROCUREMENT_IMPORT_BYTES);
+
 export function ProcurementImportPanel({ onImported }) {
+  const errorId = useId();
   const [backup, setBackup] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -18,7 +23,8 @@ export function ProcurementImportPanel({ onImported }) {
     if (!file) return;
     setBusy(true);
     try {
-      if (file.size > MAX_PROCUREMENT_IMPORT_BYTES) throw new Error('The file exceeds 10 MiB.');
+      const checked = procurementBackup.safeParse(file);
+      if (!checked.success) throw new Error(checked.error.issues[0].message);
       const { counts, total, warnings } = parseProcurementImport(await file.text());
       setBackup({ file, counts, total, warnings });
     } catch (err) {
@@ -70,10 +76,13 @@ export function ProcurementImportPanel({ onImported }) {
           type="file"
           accept=".json,application/json"
           disabled={busy}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? errorId : undefined}
           onChange={previewFile}
           className="mt-1 block max-w-full rounded-lg border border-slate-300 p-2 text-sm"
         />
       </label>
+      {error && <Notice id={errorId} tone="error" lang="ar" onDismiss={() => setError('')}>{error}</Notice>}
       {backup && (
         <div dir="ltr" className="space-y-3 text-sm text-start">
           <p><strong>{backup.total}</strong> records in <bdi>{backup.file.name}</bdi></p>
@@ -100,12 +109,11 @@ export function ProcurementImportPanel({ onImported }) {
           </button>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {result && (
-        <p role="status" className="text-sm text-emerald-800">
+        <Notice tone="success" lang="ar" onDismiss={() => setResult(null)}>
           تمت إضافة {result.added} وتجاوز {result.skipped} · Added {result.added}, skipped {result.skipped} existing.
           {' '}<a href="/procurement" className="underline">فتح المشتريات · Open Procurement</a>
-        </p>
+        </Notice>
       )}
     </section>
   );

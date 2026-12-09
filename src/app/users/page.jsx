@@ -1,16 +1,73 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowRight, LogOut, Shield, Trash2, UserPlus } from 'lucide-react';
 import { roleLabel } from '@/lib/auth/rbac';
 import { FinanceImportPanel } from '@/features/accounts/components/FinanceImportPanel';
 import { ProcurementImportPanel } from '@/features/procurement/components/ProcurementImportPanel';
+import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
+import { Notice } from '@/components/Notice';
+import { addUserForm } from '@/lib/formValidation';
+
+const fieldLabels = {
+  name: 'الاسم الكامل · Full Name', email: 'البريد الإلكتروني · Email', password: 'كلمة المرور · Password',
+  department: 'القسم · Department', role: 'الصلاحية · Role',
+};
 
 const ROLE_OPTIONS = ['superuser', 'procurement', 'finance', 'viewer'].map((value) => ({
   value,
   label: [roleLabel(value, 'en'), roleLabel(value, 'ar')].join(' · '),
 }));
+
+function DeleteUserDialog({ user, onCancel, onDelete }) {
+  const dialog = useRef(null);
+  const titleId = useId();
+  const bodyId = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+
+  async function confirmDelete() {
+    setBusy(true);
+    setError('');
+    try {
+      await onDelete(user);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={bodyId}
+      onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}
+      className="portal-confirm-dialog fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-100 text-red-700">
+          <Trash2 size={18} aria-hidden="true" />
+        </span>
+        <h2 id={titleId} className="font-bold">حذف المستخدم · Delete user</h2>
+      </div>
+      <p id={bodyId} className="mt-3 break-words text-sm text-slate-600">
+        سيتم حذف حساب <bdi className="font-semibold">{user.email}</bdi>. This account will be deleted.
+      </p>
+      {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+      <div className="mt-5 flex justify-end gap-2">
+        <button type="button" onClick={onCancel} disabled={busy} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">
+          إلغاء · Cancel
+        </button>
+        <button type="button" onClick={confirmDelete} disabled={busy} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50">
+          {busy ? 'جارٍ الحذف · Deleting…' : 'حذف المستخدم · Delete user'}
+        </button>
+      </div>
+    </dialog>
+  );
+}
 
 export default function UsersAdminPage() {
   const [users, setUsers] = useState([]);
@@ -18,12 +75,15 @@ export default function UsersAdminPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deletingUser, setDeletingUser] = useState(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [department, setDepartment] = useState('');
   const [role, setRole] = useState('procurement');
+  const { validate, feedback } = useFormValidation(addUserForm, 'both');
+  const inputClass = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm';
 
   async function loadUsers() {
     setLoading(true);
@@ -48,12 +108,14 @@ export default function UsersAdminPage() {
     event.preventDefault();
     setError('');
     setSuccess('');
+    const values = validate({ name, email, password, department, role });
+    if (!values) return;
     setSaving(true);
     try {
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, department, role }),
+        body: JSON.stringify(values),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to add user');
@@ -88,16 +150,14 @@ export default function UsersAdminPage() {
   }
 
   async function deleteUser(user) {
-    if (!window.confirm(`Delete ${user.email}?`)) return;
     setError('');
-    try {
-      const res = await fetch(`/api/users/${user.id}`, { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Delete failed');
-      await loadUsers();
-    } catch (err) {
-      setError(err.message);
-    }
+    setSuccess('');
+    const res = await fetch(`/api/users/${user.id}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Delete failed');
+    setDeletingUser(null);
+    setSuccess(`User ${user.email} deleted.`);
+    await loadUsers();
   }
 
   return (
@@ -127,23 +187,34 @@ export default function UsersAdminPage() {
           </div>
         </header>
 
-        {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-        {success && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{success}</div>}
+        {error && <Notice tone="error" lang="ar" onDismiss={() => setError('')}>{error}</Notice>}
+        {success && <Notice tone="success" lang="ar" onDismiss={() => setSuccess('')}>{success}</Notice>}
 
         <section className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
           <h2 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
             <UserPlus className="w-4 h-4 text-[#2a337e]" />
             إضافة مستخدم جديد · Add User
           </h2>
-          <form onSubmit={createUser} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <input required placeholder="الاسم الكامل · Full Name" value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input required type="email" dir="ltr" placeholder="email@company.com" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input required type="password" dir="ltr" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <input required placeholder="القسم · Department" value={department} onChange={(e) => setDepartment(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
-            <select value={role} onChange={(e) => setRole(e.target.value)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm sm:col-span-2 lg:col-span-1">
-              {ROLE_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-            </select>
-            <button type="submit" disabled={saving} className="rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" style={{ background: '#2a337e' }}>
+          <form noValidate onSubmit={createUser} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {[
+              { key: 'name', value: name, setValue: setName, autoComplete: 'off' },
+              { key: 'email', value: email, setValue: setEmail, type: 'email', dir: 'ltr', placeholder: 'email@company.com', autoComplete: 'off' },
+              { key: 'password', value: password, setValue: setPassword, type: 'password', dir: 'ltr', autoComplete: 'new-password' },
+              { key: 'department', value: department, setValue: setDepartment, autoComplete: 'off' },
+            ].map(({ key, value, setValue, ...props }) => <div key={key} className="text-xs font-medium text-slate-700">
+              <label htmlFor={`add-user-${key}`} className="mb-1.5 block">{fieldLabels[key]}</label>
+              <input id={`add-user-${key}`} {...props} required value={value} onChange={event => setValue(event.target.value)} className={inputClass}
+                {...invalidField(feedback(key))} />
+              <FieldError feedback={feedback(key)} />
+            </div>)}
+            <div className="text-xs font-medium text-slate-700">
+              <label htmlFor="add-user-role" className="mb-1.5 block">{fieldLabels.role}</label>
+              <select id="add-user-role" value={role} onChange={(e) => setRole(e.target.value)} className={inputClass} {...invalidField(feedback('role'))}>
+                {ROLE_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+              </select>
+              <FieldError feedback={feedback('role')} />
+            </div>
+            <button type="submit" disabled={saving} className="mt-5 self-start rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" style={{ background: '#2a337e' }}>
               {saving ? 'جاري الحفظ…' : '+ إضافة المستخدم · Add User'}
             </button>
           </form>
@@ -184,7 +255,7 @@ export default function UsersAdminPage() {
                       </button>
                     </td>
                     <td className="px-4 py-3 text-end">
-                      <button type="button" onClick={() => deleteUser(u)} className="text-red-600 hover:text-red-800 p-1" title="حذف · Delete">
+                      <button type="button" onClick={() => setDeletingUser(u)} className="text-red-600 hover:text-red-800 p-1" title="حذف · Delete">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </td>
@@ -194,6 +265,7 @@ export default function UsersAdminPage() {
             </table>
           </div>
         </section>
+        {deletingUser && <DeleteUserDialog user={deletingUser} onCancel={() => setDeletingUser(null)} onDelete={deleteUser} />}
       </div>
     </div>
   );

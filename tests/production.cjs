@@ -78,24 +78,33 @@ test('production portal permissions, initialization and concurrent saves', async
     assert.equal(response.status, status, method + ' ' + route);
     return response.json();
   }
-  async function login(email) {
+  async function login(email, landing = '/') {
     const response = await send('/api/auth/login','POST',null,{ username:email,password });
     assert.equal(response.status,200);
     const cookie = response.headers.get('set-cookie');
     assert.match(cookie, /HttpOnly/i);
     assert.match(cookie, /Secure/i);
+    assert.equal((await response.json()).redirectTo, landing);
     return cookie.split(';')[0];
   }
   const adminCookie = await login(admin);
+  await check('/api/auth/login','POST',400,null,{username:['bad'],password});
+  await check('/api/users','POST',400,adminCookie,{name:'Bad email',email:'missing-at',password,department:'QA',role:'viewer'});
+  await check('/api/users','POST',400,adminCookie,{name:'Bad role',email:'bad@qa.invalid',password,department:'QA',role:'owner'});
   const add = (role) => check('/api/users','POST',201,adminCookie,{ name:role,email:role+'@qa.invalid',password,department:'QA',role });
   const { user } = await add('finance');
   await add('viewer');
   await add('procurement');
-  const finance = await login('finance@qa.invalid');
-  const procurement = await login('procurement@qa.invalid');
+  const finance = await login('finance@qa.invalid', '/accounts');
+  const procurement = await login('procurement@qa.invalid', '/procurement');
   const viewer = await login('viewer@qa.invalid');
-  assert.equal((await send('/accounts','GET',finance)).status,200);
-  assert.equal((await send('/procurement','GET',procurement)).status,200);
+  for (const [cookie, home] of [[finance, '/accounts'], [procurement, '/procurement']]) {
+    assert.equal(new URL((await send('/','GET',cookie)).headers.get('location'), base).pathname,home);
+    assert.equal(new URL((await send('/users','GET',cookie)).headers.get('location'), base).pathname,home);
+    assert.equal((await send('/accounts','GET',cookie)).status,200);
+    assert.equal((await send('/procurement','GET',cookie)).status,200);
+    await check('/api/users','GET',403,cookie);
+  }
   const directWrite = await fetch(backend + '/api/accounts', {
     method: 'POST', headers: { cookie: viewer, 'Content-Type': 'application/json' }, body: '{}',
   });
@@ -124,17 +133,25 @@ test('production portal permissions, initialization and concurrent saves', async
   assert.equal(imported.regsnap['register-row'].amount,10);
   assert.equal(imported.meta.alerts.lead,7);
   await check('/api/accounts','POST',400,finance,{action:'seedIfEmpty',collections:{}});
-  await check('/api/accounts','POST',200,finance,{action:'set',collection:'invoices',docId:'test',data:{amount:25}});
+  const financeChange = {action:'set',collection:'invoices',docId:'test',data:{amount:25}};
+  await check('/api/accounts','POST',400,finance,{...financeChange,collection:'unknown'});
+  await check('/api/accounts','POST',400,finance,{...financeChange,data:[{amount:25}]});
+  await check('/api/accounts','POST',403,procurement,financeChange);
+  await check('/api/accounts','POST',200,finance,financeChange);
   await check('/api/accounts','POST',403,viewer,{});
   await check('/api/procurement','PUT',403,viewer,{});
-  await check('/api/procurement','GET',403,finance);
-  await check('/api/accounts','GET',403,procurement);
+  const readOnlySnapshot = await check('/api/procurement','GET',200,finance);
+  await check('/api/procurement','PUT',403,finance,readOnlySnapshot);
+  assert.equal((await check('/api/accounts','GET',200,procurement)).collections.invoices.test.amount,25);
   const userRoute = '/api/users/'+user.id;
+  await check(userRoute,'PATCH',400,adminCookie,{active:'false'});
+  assert.equal((await check('/api/auth/me','GET',200,finance)).user.role,'finance');
   await check(userRoute,'PATCH',200,adminCookie,{role:'procurement'});
   assert.equal((await check('/api/auth/me','GET',200,finance)).user.role,'procurement');
   await check('/api/procurement','GET',200,finance);
-  await check('/api/accounts','GET',403,finance);
-  const redirected=await send('/accounts','GET',finance);
+  await check('/api/accounts','GET',200,finance);
+  await check('/api/accounts','POST',403,finance,financeChange);
+  const redirected=await send('/','GET',finance);
   assert.equal(new URL(redirected.headers.get('location'), base).pathname,'/procurement');
   await check(userRoute,'PATCH',200,adminCookie,{active:false});
   await check('/api/auth/me','GET',401,finance);
@@ -149,6 +166,9 @@ test('production portal permissions, initialization and concurrent saves', async
   const initial=await check(path,'GET',200,procurement);
   const first={...initial,projects:[{id:'a',name:'First'}]};
   const second={...initial,projects:[{id:'b',name:'Second'}]};
+  await check(path,'PUT',400,procurement,{...first,projects:[{name:'Missing ID'}]});
+  await check(path,'PUT',400,procurement,{...first,projects:[...first.projects,...first.projects]});
+  assert.equal((await check(path,'GET',200,procurement)).revision,initial.revision);
   const both=await Promise.all([send(path,'PUT',procurement,first),send(path,'PUT',adminCookie,second)]);
   assert.deepEqual(both.map(r=>r.status).sort(),[200,409]);
   const latest=await check(path,'GET',200,procurement);

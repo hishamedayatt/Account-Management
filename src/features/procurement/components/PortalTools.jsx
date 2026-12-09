@@ -3,20 +3,25 @@ import { downloadFile } from '@/lib/download';
 import { DEFAULT_FX, derivePO, fmtDate } from '../model';
 import { Dialog, Input } from './Controls';
 import { mailto, validRecipients } from '../recipientEmail';
+import { useFormValidation } from '@/components/FormErrors';
+import { exchangeRatesForm, procurementProjectForm } from '../formSchemas';
+import { useProcT } from '../i18n';
 
 const border = { borderColor: 'var(--line)' };
 const muted = { color: 'var(--ink-3)' };
 
 export function ProjectForm({ project, close, save }) {
+  const { lang } = useProcT();
+  const { feedback, validate } = useFormValidation(procurementProjectForm, lang);
   return <Dialog title={project ? 'Edit project · تعديل المشروع' : 'Add New Project'} close={close} bare>
-    <form onSubmit={(event) => {
+    <form noValidate onSubmit={(event) => {
       event.preventDefault();
-      const values = Object.fromEntries([...new FormData(event.currentTarget)].map(([key, value]) => [key, value.trim()]));
-      if (values.name) save({ ...project, ...values });
+      const values = validate(Object.fromEntries(new FormData(event.currentTarget)));
+      if (values) save({ ...project, ...values });
     }}>
       <div className="flex flex-col gap-4 p-5">
-        <Input name="name" label="Project Name" placeholder="e.g. Riyadh Metro Depot STP" defaultValue={project?.name} required />
-        <Input name="code" label="Project Code" placeholder="e.g. WP-26-011" defaultValue={project?.code} />
+        <Input name="name" label="Project Name" placeholder="e.g. Riyadh Metro Depot STP" defaultValue={project?.name} feedback={feedback('name')} required />
+        <Input name="code" label="Project Code" placeholder="e.g. WP-26-011" defaultValue={project?.code} feedback={feedback('code')} />
       </div>
       <div className="flex justify-end gap-2 border-t p-5" style={border}><button type="button" className="btn" onClick={close}>Cancel</button><button type="submit" className="btn btn-accent">{project ? 'Save Project' : 'Create Project'}</button></div>
     </form>
@@ -24,15 +29,18 @@ export function ProjectForm({ project, close, save }) {
 }
 
 export function ExchangeRates({ rates, close, save }) {
+  const { lang } = useProcT();
   const [draft, setDraft] = useState(rates);
+  const { feedback, validate } = useFormValidation(exchangeRatesForm, lang);
   return <Dialog title="Exchange Rates · أسعار الصرف" close={close} maxWidth={460} bare>
-    <form onSubmit={(event) => {
+    <form noValidate onSubmit={(event) => {
       event.preventDefault();
-      save(Object.fromEntries([['SAR', 1], ...[...new FormData(event.currentTarget)].map(([currency, value]) => [currency, Number(value)])]));
+      const values = validate(Object.fromEntries(new FormData(event.currentTarget)));
+      if (values) save({ SAR: 1, ...values });
     }}>
       <p className="px-5 pt-4 text-[12.5px]" style={muted}>How many SAR equal 1 unit of each currency. Used only to add up the KPI totals in SAR — each PO keeps its own amounts in its own currency.</p>
       <div className="grid grid-cols-2 gap-4 p-5">
-        {['USD', 'EUR', 'AED'].map((currency) => <Input key={currency} name={currency} label={`1 ${currency} = ? SAR`} type="number" min="0.000001" step="any" value={draft[currency]} onChange={(event) => setDraft({ ...draft, [currency]: event.target.value })} required />)}
+        {['USD', 'EUR', 'AED'].map((currency) => <Input key={currency} name={currency} label={`1 ${currency} = ? SAR`} type="number" min="0.000001" step="any" value={draft[currency]} onChange={(event) => setDraft({ ...draft, [currency]: event.target.value })} feedback={feedback(currency)} required />)}
         <Input label="1 SAR" value="1 (base)" disabled />
       </div>
       <div className="flex flex-wrap justify-between gap-2 border-t p-5" style={border}>

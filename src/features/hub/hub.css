@@ -252,12 +252,14 @@ html[data-theme='dark'] .hub-route {
 }
 .hub-route .note {
   margin-top: 18px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 91%, var(--navy));
+  border: 1px solid color-mix(in srgb, var(--line) 72%, var(--navy));
+  border-inline-start: 3px solid var(--navy);
   font-size: 13.5px;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--ink);
   line-height: 1.7;
 }
 .hub-route .skel {

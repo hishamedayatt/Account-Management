@@ -3,6 +3,8 @@ import { downloadCsv, makeCsv } from '@/lib/download';
 import { daysBetween, derivePO, deriveShip, fmtDate, parseDateInput, SH, SH_DOCS } from '../model';
 import { Dialog, Input, Select } from './Controls';
 import { useProcT } from '../i18n';
+import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
+import { shipmentForm } from '../formSchemas';
 
 const columns = [
   ['PO · Supplier · Item', 'أمر الشراء · المورد', 13], ['Origin · Mode', 'المصدر · وسيلة النقل', 9.5],
@@ -14,17 +16,22 @@ const columns = [
 const completed = (shipment) => SH_DOCS.filter(([key]) => shipment.docs?.[key]);
 
 export function ShipmentForm({ order, orders, close, save }) {
+  const { lang } = useProcT();
   const activeOrders = orders.filter((item) => derivePO(item).active).sort((a, b) => (a.poNumber || '').localeCompare(b.poNumber || ''));
+  const { feedback, validate } = useFormValidation(shipmentForm.refine(values =>
+    (order ? [order] : activeOrders).some(item => item.id === values.poId),
+  { path: ['poId'], error: 'purchaseOrder' }), lang);
   const [draft, setDraft] = useState({
     poId: order?.id || activeOrders[0]?.id || '', origin: 'International', mode: 'Sea',
   });
   const change = (patch) => setDraft((current) => ({ ...current, ...patch }));
-  const field = (key) => ({ value: draft[key] || '', onChange: (event) => change({ [key]: event.target.value }) });
+  const field = (key) => ({ value: draft[key] || '', onChange: (event) => change({ [key]: event.target.value }), feedback: feedback(key) });
 
   function submit(event) {
     event.preventDefault();
-    const linked = orders.find((item) => item.id === draft.poId);
-    if (!linked) return;
+    const values = validate(draft);
+    if (!values) return;
+    const linked = order || activeOrders.find((item) => item.id === values.poId);
     save({
       ...draft, projectId: linked.projectId, poNumber: linked.poNumber, supplierName: linked.supplierName, description: linked.description,
       docs: {}, docsMatch: 'Pending', customsStatus: draft.origin === 'Local' ? 'N/A' : 'Not Started',
@@ -32,11 +39,14 @@ export function ShipmentForm({ order, orders, close, save }) {
     });
   }
   return <Dialog title="🚢 تحويل للشحن · Ready to ship" close={close} bare>
-    <form onSubmit={submit}>
+    <form noValidate onSubmit={submit}>
       <div className="grid grid-cols-2 gap-4 p-5">
-        {order ? <p className="col-span-2 text-[12.5px]" style={{ color: 'var(--ink-3)' }}>PO {order.poNumber} · {order.supplierName}{order.description && ` · ${order.description}`}</p> :
+        {order ? <div className="col-span-2 text-[12.5px]" style={{ color: 'var(--ink-3)' }} {...invalidField(feedback('poId'))}>
+          <p>PO {order.poNumber} · {order.supplierName}{order.description && ` · ${order.description}`}</p>
+          <FieldError feedback={feedback('poId')} />
+        </div> :
           <Select span label="Purchase order · أمر الشراء" options={activeOrders.length ? activeOrders.map((item) => [item.id, `${item.poNumber} · ${item.supplierName}`]) : [[ '', 'لا توجد أوامر شراء نشطة · no active POs' ]]} {...field('poId')} required />}
-        <Select label="Origin · مصدر الشحنة" options={SH.origin} value={draft.origin} onChange={(event) => {
+        <Select label="Origin · مصدر الشحنة" options={SH.origin} feedback={feedback('origin')} value={draft.origin} onChange={(event) => {
           const origin = event.target.value;
           const mode = origin === 'Local' && draft.mode === 'Sea' ? 'Land' : origin === 'International' && draft.mode === 'Land' ? 'Sea' : draft.mode;
           change({ origin, mode });
@@ -50,7 +60,7 @@ export function ShipmentForm({ order, orders, close, save }) {
       </div>
       <div className="flex justify-end gap-2 border-t p-5" style={{ borderColor: 'var(--line)' }}>
         <button type="button" className="btn" onClick={close}>Cancel · إلغاء</button>
-        <button type="submit" className="btn btn-accent" disabled={!draft.poId}>🚢 تحويل · Add to shipments</button>
+        <button type="submit" className="btn btn-accent">🚢 تحويل · Add to shipments</button>
       </div>
     </form>
   </Dialog>;

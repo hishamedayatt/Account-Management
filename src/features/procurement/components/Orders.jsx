@@ -3,12 +3,13 @@ import { addDays, CURRENCIES, daysBetween, derivePayments, derivePO, fmtDate, fm
 import { Dialog, Input, Select, TextArea } from './Controls';
 import { DeliveryStatus } from './ProjectOverview';
 import { useProcT } from '../i18n';
+import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
+import { purchaseOrderForm } from '../formSchemas';
 
 const paymentStatuses = [['', '— status'], ['Paid', '✓ Paid · تم'], ['Not Paid', '✗ Not paid · لم يتم']];
 const installmentStatuses = [...paymentStatuses, ['Deferred', '⏳ Deferred · آجل']];
 const manualStatuses = STATUS_OPTS.filter(([value]) => value !== 'Overdue').map(([value]) => [value, value]);
 const currencyOptions = Object.entries(CURRENCIES).map(([key, label]) => [key, `${key} · ${label.ar}`]);
-const amountFields = ['totalValue', 'advance', 'targetPrice', 'achievedPrice', ...PAY_SLOTS.flatMap((slot) => [`p${slot}Amount`, `p${slot}CreditDays`])];
 const numericAmount = /^(totalValue|advance|targetPrice|achievedPrice|p[1-6]Amount)$/;
 const pageSize = 40;
 const columns = [
@@ -36,7 +37,9 @@ function creditPatch(order, slot) {
 }
 
 export function PurchaseOrderForm({ projects, defaultProject, close, save }) {
+  const { lang } = useProcT();
   const project = projects.find(({ id }) => id === defaultProject) || projects[0];
+  const { feedback, validate } = useFormValidation(purchaseOrderForm, lang);
   const [draft, setDraft] = useState({ projectId: project?.id || '', currency: 'SAR', manualStatus: 'In Progress' });
   const fields = (field) => ({ value: draft[field] ?? '', onChange: (event) => {
     const value = event.target.value;
@@ -44,9 +47,9 @@ export function PurchaseOrderForm({ projects, defaultProject, close, save }) {
   } });
   function submit(event) {
     event.preventDefault();
-    const record = { ...draft, poNumber: draft.poNumber.trim(), supplierName: draft.supplierName.trim() };
-    if (!record.poNumber || !record.supplierName || !record.projectId) return;
-    for (const field of amountFields) record[field] = draft[field] === '' || draft[field] == null ? null : Number(draft[field]);
+    const values = validate(draft);
+    if (!values) return;
+    const record = { ...draft, ...values };
     if (record.notes?.trim()) record.notesDate = toISODate(todayUTC());
     for (const slot of PAY_SLOTS) {
       if (!record[`p${slot}Date`]) Object.assign(record, creditPatch(record, slot));
@@ -55,18 +58,19 @@ export function PurchaseOrderForm({ projects, defaultProject, close, save }) {
   }
   const { currency } = draft;
   return <Dialog title="Add Purchase Order" subtitle={project?.name} close={close} bare>
-    <form onSubmit={submit}>
+    <form noValidate onSubmit={submit}>
       <div className="grid grid-cols-2 gap-4 p-5">
-        <Input label="PO Number" placeholder="P00xxx" {...fields('poNumber')} required />
-        <Input label="PO Date" type="date" {...fields('poDate')} />
+        <div className="col-span-2" hidden={!feedback('projectId')}><FieldError feedback={feedback('projectId')} /></div>
+        <Input label="PO Number" placeholder="P00xxx" {...fields('poNumber')} feedback={feedback('poNumber')} required />
+        <Input label="PO Date" type="date" {...fields('poDate')} feedback={feedback('poDate')} />
         <Input label="Description (item / scope of work)" placeholder="e.g. Safety Equipment" {...fields('description')} span />
-        <Input label="Supplier Name" placeholder="Supplier Est." {...fields('supplierName')} required span />
-        <Input label="Supplier Email" placeholder="name@supplier.com" type="email" {...fields('supplierEmail')} span />
-        <Select label="PO Currency / عملة أمر الشراء" span options={Object.entries(CURRENCIES).map(([id, name]) => [id, `${id} — ${name.en} / ${name.ar}`])} {...fields('currency')} />
-        <Input label={`Total Value (${currency})`} type="number" step="0.01" {...fields('totalValue')} />
-        <Input label={`Target Price · السعر المستهدف (${currency})`} type="number" step="0.01" {...fields('targetPrice')} />
-        <Input label={`Achieved Price · السعر المحقق (${currency})`} type="number" step="0.01" {...fields('achievedPrice')} />
-        <Input label={`Advance (${currency})`} type="number" step="0.01" {...fields('advance')} />
+        <Input label="Supplier Name" placeholder="Supplier Est." {...fields('supplierName')} feedback={feedback('supplierName')} required span />
+        <Input label="Supplier Email" placeholder="name@supplier.com" type="email" {...fields('supplierEmail')} feedback={feedback('supplierEmail')} span />
+        <Select label="PO Currency / عملة أمر الشراء" span options={Object.entries(CURRENCIES).map(([id, name]) => [id, `${id} — ${name.en} / ${name.ar}`])} {...fields('currency')} feedback={feedback('currency')} />
+        <Input label={`Total Value (${currency})`} type="number" step="0.01" {...fields('totalValue')} feedback={feedback('totalValue')} />
+        <Input label={`Target Price · السعر المستهدف (${currency})`} type="number" step="0.01" {...fields('targetPrice')} feedback={feedback('targetPrice')} />
+        <Input label={`Achieved Price · السعر المحقق (${currency})`} type="number" step="0.01" {...fields('achievedPrice')} feedback={feedback('achievedPrice')} />
+        <Input label={`Advance (${currency})`} type="number" step="0.01" {...fields('advance')} feedback={feedback('advance')} />
         <Select label="Advance Paid? / هل دُفعت المقدمة؟" options={[[ '', '— Not set' ], ['Paid', 'Paid / تم الدفع'], ['Not Paid', 'Not Paid / لم يتم الدفع']]} {...fields('advancePaid')} />
         <div className="field col-span-2 min-w-0">
           <label id="installment-form-label">Subsequent Payments / الدفعات اللاحقة</label>
@@ -74,21 +78,21 @@ export function PurchaseOrderForm({ projects, defaultProject, close, save }) {
             <div className="inst-grid text-[11px]" style={{ color: 'var(--ink-3)' }}><span>#</span><span>Amount ({currency})</span><span>Due date</span><span>Status</span><span>Credit days · أجل</span><span>Pay Req # · رقم طلب السداد</span></div>
             {PAY_SLOTS.map((slot) => <div key={slot} className="inst-grid">
               <span className="num">{slot}</span>
-              <input type="number" step="0.01" aria-label={`Amount ${slot}`} {...fields(`p${slot}Amount`)} />
-              <input type="date" aria-label={`Due date ${slot}`} {...fields(`p${slot}Date`)} />
+              <div><input type="number" step="0.01" aria-label={`Amount ${slot}`} {...fields(`p${slot}Amount`)} {...invalidField(feedback(`p${slot}Amount`))} /><FieldError feedback={feedback(`p${slot}Amount`)} /></div>
+              <div><input type="date" aria-label={`Due date ${slot}`} {...fields(`p${slot}Date`)} {...invalidField(feedback(`p${slot}Date`))} /><FieldError feedback={feedback(`p${slot}Date`)} /></div>
               <select aria-label={`Payment status ${slot}`} {...fields(`p${slot}Paid`)}><Options options={[[ '', '—' ], ['Paid', 'Paid'], ['Not Paid', 'Not Paid'], ['Deferred', 'Deferred · آجل']]} /></select>
-              <input type="number" min="0" step="1" placeholder="days" aria-label={`Credit days ${slot}`} {...fields(`p${slot}CreditDays`)} />
+              <div><input type="number" min="0" step="1" placeholder="days" aria-label={`Credit days ${slot}`} {...fields(`p${slot}CreditDays`)} {...invalidField(feedback(`p${slot}CreditDays`))} /><FieldError feedback={feedback(`p${slot}CreditDays`)} /></div>
               <input placeholder="WREQ_xxxxx" aria-label={`Payment request number ${slot}`} {...fields(`p${slot}Ref`)} />
             </div>)}
           </div>
         </div>
         <Input label="Advance Pay Req # · رقم طلب سداد المقدمة" placeholder="WREQ_xxxxx" {...fields('downPaymentRef')} />
-        <Input label="Advance / PO Date (for calc)" type="date" {...fields('advancePaymentDate')} />
+        <Input label="Advance / PO Date (for calc)" type="date" {...fields('advancePaymentDate')} feedback={feedback('advancePaymentDate')} />
         <Input label="Payment Terms" placeholder="e.g. 100% Adv Payment" {...fields('paymentTerms')} span />
         <Input label="Delivery Terms" placeholder="e.g. 5 DAYS FROM PAYMENT" {...fields('deliveryTerms')} span />
-        <Input label="Estimated Delivery Date (manual, optional)" type="date" {...fields('estimatedDeliveryDate')} />
+        <Input label="Estimated Delivery Date (manual, optional)" type="date" {...fields('estimatedDeliveryDate')} feedback={feedback('estimatedDeliveryDate')} />
         <Select label="Delivery Status" options={manualStatuses} {...fields('manualStatus')} />
-        <Input label="Last Follow-up Date" type="date" {...fields('lastFollowupDate')} />
+        <Input label="Last Follow-up Date" type="date" {...fields('lastFollowupDate')} feedback={feedback('lastFollowupDate')} />
         <TextArea label="Notes / ملاحظات" placeholder="Any remarks about this PO…" rows={3} {...fields('notes')} />
       </div>
       <div className="flex justify-end gap-2 border-t p-5" style={{ borderColor: 'var(--line)' }}><button type="button" className="btn" onClick={close}>Cancel</button><button type="submit" className="btn btn-accent">Save Purchase Order</button></div>

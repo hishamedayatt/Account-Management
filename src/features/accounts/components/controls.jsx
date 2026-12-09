@@ -20,6 +20,8 @@ import {
 } from '../model';
 import { useEffect, useLang, useRef, useState, useT } from '../translations';
 import { Icon } from './Icon';
+import { Children, cloneElement, isValidElement } from 'react';
+import { FieldError, invalidField } from '@/components/FormErrors';
 
 function N({ v: e, className: t = '' }) {
   return (
@@ -133,13 +135,20 @@ function Modal({ open: e, onClose: t, title: s, children: o, width: r = 'max-w-l
   );
 }
 
-function Field({ label: e, id: t, children: s, hint: o, className: r = '' }) {
+function Field({ label: e, id: t, children: s, hint: o, className: r = '', feedback }) {
   return (
-    <label htmlFor={t} className={`flex flex-col gap-1.5 ${r}`}>
-      <span className={'text-xs font-medium text-muted'}>{e}</span>
-      {s}
+    <div className={`flex flex-col gap-1.5 ${r}`}>
+      <label htmlFor={t} className="flex flex-col gap-1.5">
+        <span className={'text-xs font-medium text-muted'}>{e}</span>
+        {feedback ? Children.map(s, child => (
+          isValidElement(child) && child.props.id === t
+            ? cloneElement(child, invalidField(feedback, child.props['aria-describedby']))
+            : child
+        )) : s}
+      </label>
+      <FieldError feedback={feedback} />
       {o && <span className={'text-[11px] text-muted'}>{o}</span>}
-    </label>
+    </div>
   );
 }
 

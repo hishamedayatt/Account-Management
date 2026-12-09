@@ -34,6 +34,8 @@ import {
   ymd,
 } from '../model';
 import { accountLogo } from '../assets';
+import { useFormValidation } from '@/components/FormErrors';
+import { followupContactsForm } from '../data/formSchemas';
 import { MONTHS, useEffect, useLang, useMemo, useRef, useState, useT } from '../translations';
 import React from 'react';
 import {
@@ -241,6 +243,7 @@ function fuHtml(ent, items, c, lang) {
 function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: run, initEnt: ie }) {
   const t = useT(),
     lang = useLang(),
+    { feedback, validate, clear } = useFormValidation(followupContactsForm, lang),
     h = React.createElement,
     today = ymd(todayMidnight()),
     fu = st.followup || {},
@@ -294,6 +297,7 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
     o && setEnt(first);
   }, [o]);
   useEffect(() => {
+    clear();
     (setCf({
       to: c0.to || '',
       cc: c0.cc || '',
@@ -301,7 +305,7 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
       phone: c0.phone || '',
     }),
       setDirty(!1));
-  }, [ent, o, c0k]);
+  }, [ent, o, c0k, clear]);
   const genKey =
     ent + '|' + chosen.map((x) => x.id).join(',') + '|' + cf.name + '|' + lang + '|' + chosenTot;
   useEffect(() => {
@@ -311,8 +315,9 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
     }
   }, [genKey, dirty]);
   if (!o) return null;
-  const save = (extra, msg) =>
-      run(
+  const save = (extra, msg) => {
+      if (!validate({ to: tos, cc: ccs })) return;
+      return run(
         () =>
           st.saveFollowup({
             ...fu,
@@ -325,7 +330,8 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
             ...extra,
           }),
         msg,
-      ),
+      );
+    },
     logIt = (via, silent) =>
       save(
         {
@@ -426,7 +432,7 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
       window.__flash && window.__flash(t(ok ? 'fuCopied' : 'fuCopyErr'), !ok);
     },
     fld = (k, lab, ph, ltr) => (
-      <Field label={lab} id={'fu-' + k}>
+      <Field label={lab} id={'fu-' + k} feedback={feedback(k)}>
         <input
           id={'fu-' + k}
           className={inputCls}
@@ -522,7 +528,8 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
           })}
         </div>
         <div className={'min-w-0 flex flex-col gap-4'}>
-          <div className={'rounded-lg border border-line p-3 grid grid-cols-1 sm:grid-cols-2 gap-3'}>
+          <form noValidate className={'rounded-lg border border-line p-3 grid grid-cols-1 sm:grid-cols-2 gap-3'}
+            onSubmit={(event) => { event.preventDefault(); save({}, t('fuSavedC')); }}>
             {fld('to', t('fuTo'), 'name@example.com', !0)}
             {fld('cc', t('fuCc'), '', !0)}
             {fld('name', t('fuName'), t('fuNamePh'))}
@@ -532,13 +539,13 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
               <Button
                 variant={'outline'}
                 className={'h-8 text-xs'}
-                onClick={() => save({}, t('fuSavedC'))}
+                type={'submit'}
               >
                 <Icon name={'Save'} size={14} />
                 {t('fuSaveC')}
               </Button>
             </div>
-          </div>
+          </form>
           {cur.items.length ? (
             <div className={'rounded-lg border border-line'}>
               <div

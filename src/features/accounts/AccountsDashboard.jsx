@@ -49,6 +49,7 @@ import { InvoicesSection, Overview, ProjectsSection } from './sections/InvoicesS
 import { FacilitiesSection, GuaranteesSection } from './sections/FacilitiesSection';
 import { ReportsSection } from './sections/ReportsSection';
 import { AccountForm, LiabilityForm } from './components/forms';
+import { Notice } from '@/components/Notice';
 import { FinanceImportPanel } from './components/FinanceImportPanel';
 import { accountLogo, accountMark, accountWatermark } from './assets';
 
@@ -140,12 +141,16 @@ function App() {
               ? f('dTomorrow')
               : f('dIn', x),
     W = useCallback((x, l) => {
-      (C({
+      C({
         msg: x,
         bad: l,
-      }),
-        setTimeout(() => C(null), 3400));
+      });
     }, []);
+  useEffect(() => {
+    if (!D) return;
+    const timer = setTimeout(() => C(null), 4800);
+    return () => clearTimeout(timer);
+  }, [D]);
   window.__flash = W;
   const Y = async (x, l) => {
       try {
@@ -376,6 +381,9 @@ function App() {
               label={f(d === 'dark' ? 'themeLight' : 'themeDark')}
               onClick={te}
             />
+            <Link href="/procurement" className="hub-back">
+              {n === 'ar' ? 'المشتريات' : 'Procurement'}
+            </Link>
             <Link href={'/'} className={'hub-back'}>
               {n === 'ar' ? '→ بوابة وشنه' : '← Washnah Portal'}
             </Link>
@@ -864,11 +872,9 @@ function App() {
               marginBottom: 'env(safe-area-inset-bottom, 0px)',
             }}
           >
-            <div
-              className={`rounded-lg px-4 py-2.5 text-sm shadow-xl max-w-md ${D.bad ? 'bg-crit text-white' : 'bg-ink text-bg'}`}
-            >
+            <Notice tone={D.bad ? 'error' : 'success'} lang={n} className="w-full max-w-md shadow-lg" onDismiss={() => C(null)}>
               {D.msg}
-            </div>
+            </Notice>
           </div>
         )}
       </div>

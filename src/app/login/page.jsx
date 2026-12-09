@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, Eye, EyeOff, Lock, LogIn, User } from 'lucide-react';
+import { Eye, EyeOff, Lock, LogIn, User } from 'lucide-react';
+import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
+import { Notice } from '@/components/Notice';
+import { loginForm } from '@/lib/formValidation';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,16 +14,19 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { validate, feedback } = useFormValidation(loginForm, 'both');
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+    const values = validate({ username, password });
+    if (!values) return;
     setLoading(true);
     try {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify(values),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
@@ -61,17 +67,9 @@ export default function LoginPage() {
             سجّل الدخول بحسابك. سيتم توجيهك تلقائياً إلى قسم المشتريات أو المالية.
           </p>
 
-          {error && (
-            <div
-              role="alert"
-              className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700"
-            >
-              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+          {error && <Notice tone="error" lang="ar" className="mt-4" onDismiss={() => setError('')}>{error}</Notice>}
 
-          <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
+          <form noValidate onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
             <div>
               <label htmlFor="login-username" className="block text-sm font-medium text-slate-700 mb-1.5">
                 البريد الإلكتروني أو اسم المستخدم · Username
@@ -83,6 +81,7 @@ export default function LoginPage() {
                   type="text"
                   autoComplete="username"
                   required
+                  {...invalidField(feedback('username'))}
                   dir="ltr"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -90,6 +89,7 @@ export default function LoginPage() {
                   className="w-full rounded-xl border border-slate-300 bg-white ps-9 pe-3 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#2a337e]/30 focus:border-[#2a337e]"
                 />
               </div>
+              <FieldError feedback={feedback('username')} />
             </div>
 
             <div>
@@ -103,6 +103,7 @@ export default function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
+                  {...invalidField(feedback('password'))}
                   dir="ltr"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -118,6 +119,7 @@ export default function LoginPage() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
+              <FieldError feedback={feedback('password')} />
             </div>
 
             <button

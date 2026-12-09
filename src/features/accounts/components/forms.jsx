@@ -41,9 +41,13 @@ import {
 } from './controls';
 import { Icon } from './Icon';
 import React from 'react';
+import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
+import { accountForm, capsForm, financeProjectForm, guaranteeForm, invoiceForm, liabilityForm, tenderForm } from '../data/formSchemas';
 
 function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
   const r = useT(),
+    lang = useLang(),
+    { feedback, validate } = useFormValidation(accountForm, lang),
     [c, a] = useState(() => ({
       bank: '',
       name: '',
@@ -60,24 +64,18 @@ function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
       };
       ((S === 'available' || S === 'hold') && !i && ($.balanceDate = ymd(new Date())), a($));
     },
-    d = num(c.available) - num(c.hold),
-    b = c.bank.trim() && c.name.trim();
+    d = num(c.available) - num(c.hold);
   return (
     <form
+      noValidate
       onSubmit={(S) => {
-        (S.preventDefault(),
-          b &&
-            t({
-              ...c,
-              bank: c.bank.trim(),
-              name: c.name.trim(),
-              available: num(c.available),
-              hold: num(c.hold),
-            }));
+        S.preventDefault();
+        const values = validate(c);
+        if (values) t({ ...c, ...values });
       }}
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
     >
-      <Field label={r('fBank')} id={'acc-bank'}>
+      <Field label={r('fBank')} id={'acc-bank'} feedback={feedback('bank')}>
         <input
           id={'acc-bank'}
           list={'bank-list'}
@@ -93,7 +91,7 @@ function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
           ))}
         </datalist>
       </Field>
-      <Field label={r('fAccName')} id={'acc-name'}>
+      <Field label={r('fAccName')} id={'acc-name'} feedback={feedback('name')}>
         <input
           id={'acc-name'}
           className={inputCls}
@@ -103,7 +101,7 @@ function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
           placeholder={r('phAcc')}
         />
       </Field>
-      <Field label={r('fAvail')} id={'acc-av'}>
+      <Field label={r('fAvail')} id={'acc-av'} feedback={feedback('available')}>
         <input
           id={'acc-av'}
           inputMode={'decimal'}
@@ -114,7 +112,7 @@ function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
           placeholder={'0.00'}
         />
       </Field>
-      <Field label={r('fHold')} id={'acc-hold'}>
+      <Field label={r('fHold')} id={'acc-hold'} feedback={feedback('hold')}>
         <input
           id={'acc-hold'}
           inputMode={'decimal'}
@@ -125,7 +123,7 @@ function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
           placeholder={'0.00'}
         />
       </Field>
-      <Field label={r('fBalDate')} id={'acc-date'} hint={r('fBalDateHint')}>
+      <Field label={r('fBalDate')} id={'acc-date'} feedback={feedback('balanceDate')} hint={r('fBalDateHint')}>
         <input
           id={'acc-date'}
           type={'date'}
@@ -150,7 +148,7 @@ function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
         <Button variant={'outline'} onClick={s}>
           {r('cancel')}
         </Button>
-        <Button variant={'primary'} type={'submit'} disabled={!b}>
+        <Button variant={'primary'} type={'submit'}>
           <Icon name={'Check'} size={16} />
           {r('saveAcc')}
         </Button>
@@ -162,6 +160,7 @@ function AccountForm({ initial: e, onSave: t, onCancel: s, banks: o }) {
 function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r }) {
   const c = useT(),
     a = useLang(),
+    { feedback, validate } = useFormValidation(liabilityForm, a),
     i = useDueLabel(),
     [n, u] = useState(() => ({
       beneficiary: '',
@@ -181,23 +180,18 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
         ...n,
         [h]: $.target.value,
       }),
-    b = n.beneficiary.trim() && n.bank.trim() && n.dueDate && num(n.amount) > 0,
     S = n.dueDate ? autoStatus(n.dueDate) : null;
   return (
     <form
+      noValidate
       onSubmit={(h) => {
-        (h.preventDefault(),
-          b &&
-            t({
-              ...n,
-              beneficiary: n.beneficiary.trim(),
-              bank: n.bank.trim(),
-              amount: num(n.amount),
-            }));
+        h.preventDefault();
+        const values = validate(n);
+        if (values) t({ ...n, ...values });
       }}
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
     >
-      <Field label={c('fBen')} id={'l-ben'} className={'sm:col-span-2'}>
+      <Field label={c('fBen')} id={'l-ben'} feedback={feedback('beneficiary')} className={'sm:col-span-2'}>
         <input
           id={'l-ben'}
           className={inputCls}
@@ -206,7 +200,7 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
           required={!0}
         />
       </Field>
-      <Field label={c('thBank')} id={'l-bank'}>
+      <Field label={c('thBank')} id={'l-bank'} feedback={feedback('bank')}>
         <input
           id={'l-bank'}
           list={'lbank-list'}
@@ -246,7 +240,7 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
           placeholder={'AWSATW\u2026'}
         />
       </Field>
-      <Field label={c('fAmount')} id={'l-amt'}>
+      <Field label={c('fAmount')} id={'l-amt'} feedback={feedback('amount')}>
         <input
           id={'l-amt'}
           inputMode={'decimal'}
@@ -258,7 +252,7 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
           placeholder={'0.00'}
         />
       </Field>
-      <Field label={c('fIssue')} id={'l-issue'}>
+      <Field label={c('fIssue')} id={'l-issue'} feedback={feedback('issueDate')}>
         <input
           id={'l-issue'}
           type={'date'}
@@ -267,7 +261,7 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
           onChange={d('issueDate')}
         />
       </Field>
-      <Field label={c('fDue')} id={'l-due'}>
+      <Field label={c('fDue')} id={'l-due'} feedback={feedback('dueDate')}>
         <input
           id={'l-due'}
           type={'date'}
@@ -311,7 +305,7 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
         <Button variant={'outline'} onClick={s}>
           {c('cancel')}
         </Button>
-        <Button variant={'primary'} type={'submit'} disabled={!b}>
+        <Button variant={'primary'} type={'submit'}>
           <Icon name={'Check'} size={16} />
           {c('saveLiab')}
         </Button>
@@ -323,6 +317,7 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
 function InvoiceForm({ initial: e, invoices: t, onSave: s, onCancel: o }) {
   const r = useT(),
     c = useLang(),
+    { feedback, validate } = useFormValidation(invoiceForm, c),
     [a, i] = useState(() => ({
       entity: 'environment',
       project: '',
@@ -341,19 +336,14 @@ function InvoiceForm({ initial: e, invoices: t, onSave: s, onCancel: o }) {
         ...a,
         [b]: S.target.value,
       }),
-    u = [...new Set(t.map((b) => b.project))].sort(),
-    d = a.project.trim() && num(a.amount) > 0;
+    u = [...new Set(t.map((b) => b.project))].sort();
   return (
     <form
+      noValidate
       onSubmit={(b) => {
-        (b.preventDefault(),
-          d &&
-            s({
-              ...a,
-              project: a.project.trim(),
-              amount: num(a.amount),
-              expectedRaw: a.expectedDate ? '' : a.expectedRaw || '',
-            }));
+        b.preventDefault();
+        const values = validate(a);
+        if (values) s({ ...a, ...values, expectedRaw: values.expectedDate ? '' : a.expectedRaw || '' });
       }}
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
     >
@@ -366,7 +356,7 @@ function InvoiceForm({ initial: e, invoices: t, onSave: s, onCancel: o }) {
           ))}
         </select>
       </Field>
-      <Field label={r('fProject')} id={'i-proj'}>
+      <Field label={r('fProject')} id={'i-proj'} feedback={feedback('project')}>
         <input
           id={'i-proj'}
           list={'i-proj-list'}
@@ -399,7 +389,7 @@ function InvoiceForm({ initial: e, invoices: t, onSave: s, onCancel: o }) {
           onChange={n('claimNo')}
         />
       </Field>
-      <Field label={r('fAmount')} id={'i-amt'}>
+      <Field label={r('fAmount')} id={'i-amt'} feedback={feedback('amount')}>
         <input
           id={'i-amt'}
           inputMode={'decimal'}
@@ -431,7 +421,7 @@ function InvoiceForm({ initial: e, invoices: t, onSave: s, onCancel: o }) {
           }
         />
       </Field>
-      <Field label={r('fExpected')} id={'i-exp'}>
+      <Field label={r('fExpected')} id={'i-exp'} feedback={feedback('expectedDate')}>
         <input
           id={'i-exp'}
           type={'date'}
@@ -450,7 +440,7 @@ function InvoiceForm({ initial: e, invoices: t, onSave: s, onCancel: o }) {
         <Button variant={'outline'} onClick={o}>
           {r('cancel')}
         </Button>
-        <Button variant={'primary'} type={'submit'} disabled={!d}>
+        <Button variant={'primary'} type={'submit'}>
           <Icon name={'Check'} size={16} />
           {r('saveInv')}
         </Button>
@@ -569,6 +559,7 @@ function GAttachField({ value: v, onChange: oc }) {
 function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: tnL = [] }) {
   const r = useT(),
     c = useLang(),
+    { feedback, validate } = useFormValidation(guaranteeForm, c),
     a = useDueLabel(),
     lkCur = e && e.id ? (tnL.find((x) => x.bondId === e.id) || {}).id || '' : '',
     [i, n] = useState(() => ({
@@ -599,7 +590,6 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
         (T.marginAmount = +((num(T.amount) * num(T.marginPct)) / 100).toFixed(2)),
         n(T));
     },
-    d = i.beneficiary.trim() && i.bank.trim() && num(i.amount) > 0 && (!deptNeeded(i.type) || i.dept),
     sgD = suggestDept(i.purpose + ' ' + i.beneficiary),
     b = i.expiryDate
       ? gStatus({
@@ -609,22 +599,15 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
       : null;
   return (
     <form
+      noValidate
       onSubmit={(S) => {
-        (S.preventDefault(),
-          d &&
-            s({
-              ...i,
-              beneficiary: i.beneficiary.trim(),
-              bank: i.bank.trim(),
-              amount: num(i.amount),
-              marginPct: num(i.marginPct),
-              marginAmount: num(i.marginAmount),
-              manualStatus: i.manualStatus || null,
-            }));
+        S.preventDefault();
+        const values = validate({ ...i, cancelDate: i.manualStatus ? i.cancelDate : undefined });
+        if (values) s({ ...i, ...values, cancelDate: i.cancelDate, manualStatus: i.manualStatus || null });
       }}
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
     >
-      <Field label={r('fBen')} id={'g-ben'} className={'sm:col-span-2'}>
+      <Field label={r('fBen')} id={'g-ben'} feedback={feedback('beneficiary')} className={'sm:col-span-2'}>
         <input
           id={'g-ben'}
           className={inputCls}
@@ -633,7 +616,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
           required={!0}
         />
       </Field>
-      <Field label={r('thBank')} id={'g-bank'}>
+      <Field label={r('thBank')} id={'g-bank'} feedback={feedback('bank')}>
         <input
           id={'g-bank'}
           list={'g-bank-list'}
@@ -648,7 +631,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
           ))}
         </datalist>
       </Field>
-      <Field label={r('fGType')} id={'g-type'}>
+      <Field label={r('fGType')} id={'g-type'} feedback={feedback('type')}>
         <input
           id={'g-type'}
           list={'g-type-list'}
@@ -673,7 +656,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
             ' (اختيارية للتمويل والاعتمادات)'
           )}
         </span>
-        <div className={'tn-optrow'} role={'radiogroup'} aria-labelledby={'g-dept-l'}>
+        <div className={'tn-optrow'} role={'radiogroup'} aria-labelledby={'g-dept-l'} {...invalidField(feedback('dept'))}>
           {DEPTS.map((k) => (
             <button
               key={k}
@@ -692,6 +675,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
             </button>
           ))}
         </div>
+        <FieldError feedback={feedback('dept')} />
         {!i.dept && sgD && (
           <button
             type={'button'}
@@ -763,7 +747,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
       <Field label={r('fGNo')} id={'g-no'}>
         <input id={'g-no'} dir={'ltr'} className={inputCls} value={i.number} onChange={u('number')} />
       </Field>
-      <Field label={r('fAmount')} id={'g-amt'}>
+      <Field label={r('fAmount')} id={'g-amt'} feedback={feedback('amount')}>
         <input
           id={'g-amt'}
           inputMode={'decimal'}
@@ -775,7 +759,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
           placeholder={'0.00'}
         />
       </Field>
-      <Field label={r('fMarginPct')} id={'g-mp'}>
+      <Field label={r('fMarginPct')} id={'g-mp'} feedback={feedback('marginPct')}>
         <input
           id={'g-mp'}
           inputMode={'decimal'}
@@ -786,7 +770,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
           placeholder={'0'}
         />
       </Field>
-      <Field label={r('fMarginAmt')} id={'g-ma'}>
+      <Field label={r('fMarginAmt')} id={'g-ma'} feedback={feedback('marginAmount')}>
         <input
           id={'g-ma'}
           inputMode={'decimal'}
@@ -802,7 +786,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
           placeholder={'0.00'}
         />
       </Field>
-      <Field label={r('fIssue')} id={'g-issue'}>
+      <Field label={r('fIssue')} id={'g-issue'} feedback={feedback('issueDate')}>
         <input
           id={'g-issue'}
           type={'date'}
@@ -811,7 +795,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
           onChange={u('issueDate')}
         />
       </Field>
-      <Field label={r('fExpiry')} id={'g-exp'}>
+      <Field label={r('fExpiry')} id={'g-exp'} feedback={feedback('expiryDate')}>
         <input
           id={'g-exp'}
           type={'date'}
@@ -842,7 +826,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
         </select>
       </Field>
       {i.manualStatus && (
-        <Field label={r('fCancel')} id={'g-cd'}>
+        <Field label={r('fCancel')} id={'g-cd'} feedback={feedback('cancelDate')}>
           <input
             id={'g-cd'}
             type={'date'}
@@ -873,7 +857,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
         <Button variant={'outline'} onClick={o}>
           {r('cancel')}
         </Button>
-        <Button variant={'primary'} type={'submit'} disabled={!d}>
+        <Button variant={'primary'} type={'submit'}>
           <Icon name={'Check'} size={16} />
           {r('saveG')}
         </Button>
@@ -885,6 +869,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
 function CapsForm({ rows: e, onSave: t, onCancel: s }) {
   const o = useT(),
     r = useLang(),
+    { feedback, validate } = useFormValidation(capsForm, r),
     [c, a] = useState(() =>
       e.map((u) => ({
         key: u.key,
@@ -896,13 +881,11 @@ function CapsForm({ rows: e, onSave: t, onCancel: s }) {
     [i, n] = useState('');
   return (
     <form
+      noValidate
       onSubmit={(u) => {
         u.preventDefault();
-        const d = {};
-        (c.forEach((b) => {
-          b.name.trim() && (d[b.name.trim()] = num(b.cap));
-        }),
-          t(d));
+        const values = validate(c);
+        if (values) t(Object.fromEntries(values.map(({ name, cap }) => [name, cap])));
       }}
       className={'flex flex-col gap-3'}
     >
@@ -912,8 +895,10 @@ function CapsForm({ rows: e, onSave: t, onCancel: s }) {
           <label htmlFor={'cap-' + d} className={'text-sm font-medium'}>
             {u.label}
           </label>
+          <div>
           <input
             id={'cap-' + d}
+            {...invalidField(feedback(String(d)))}
             inputMode={'decimal'}
             dir={'ltr'}
             className={numInput}
@@ -932,6 +917,8 @@ function CapsForm({ rows: e, onSave: t, onCancel: s }) {
               )
             }
           />
+          <FieldError feedback={feedback(String(d))} />
+          </div>
         </div>
       ))}
       <div className={'flex gap-2 pt-1'}>
@@ -1025,6 +1012,7 @@ function TnLinkSelect({ value, onChange, list, amt, id }) {
 function TenderForm({ initial: e, guarantees: G, tenders: TT, banks: B, onSave: s, onCancel: o }) {
   const l = useLang(),
     L = l === 'en',
+    { feedback, validate } = useFormValidation(tenderForm, l),
     h = React.createElement,
     [f, setF] = useState(() => ({
       dept: 'env',
@@ -1053,29 +1041,27 @@ function TenderForm({ initial: e, guarantees: G, tenders: TT, banks: B, onSave: 
       () => tnBidList(G, TT, e && e.id, amt, f.bank ? bankKey(f.bank) : ''),
       [G, TT, amt, f.bank],
     ),
-    g = G.find((x) => x.id === f.bondId),
-    ok = f.name.trim() && f.owner.trim();
+    g = G.find((x) => x.id === f.bondId);
   return (
     <form
+      noValidate
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
       onSubmit={(v) => {
         v.preventDefault();
-        if (!ok) return;
-        const { bondAmt, bondNone, ...r } = f,
+        const values = validate({ ...f, bondAmt: f.bondNone ? '' : f.bondAmt });
+        if (!values) return;
+        const { bondAmt, bondNone, ...r } = { ...f, ...values },
           gg = G.find((x) => x.id === r.bondId);
         s({
           ...r,
           id: r.id || r.dept + '-m' + uid(),
           manual: e && e.id ? !!e.manual : !0,
-          name: r.name.trim(),
-          owner: r.owner.trim(),
-          value: num(r.value),
           no: r.no || 0,
           bond: bondNone
             ? L
               ? 'No bond needed'
               : 'لا يحتاج لضمان'
-            : num(bondAmt) || (gg ? num(gg.amount) : ''),
+            : bondAmt || (gg ? num(gg.amount) : ''),
           bondId: gg ? gg.id : '',
           bondNo: gg ? gg.number || '' : '',
           bank: gg ? gg.bank : r.bank,
@@ -1108,18 +1094,18 @@ function TenderForm({ initial: e, guarantees: G, tenders: TT, banks: B, onSave: 
       </div>
       <Field
         label={(L ? 'Tender name' : 'اسم المنافسة') + ' *'}
-        id={'t-name'}
+        id={'t-name'} feedback={feedback('name')}
         className={'sm:col-span-2'}
       >
         <input id={'t-name'} className={inputCls} value={f.name} onChange={u('name')} required={!0} />
       </Field>
-      <Field label={(L ? 'Owner' : 'الجهة المالكة') + ' *'} id={'t-owner'}>
+      <Field label={(L ? 'Owner' : 'الجهة المالكة') + ' *'} id={'t-owner'} feedback={feedback('owner')}>
         <input id={'t-owner'} className={inputCls} value={f.owner} onChange={u('owner')} required={!0} />
       </Field>
       <Field label={L ? 'Tender / reference no.' : 'رقم المنافسة / المرجعي'} id={'t-ref'}>
         <input id={'t-ref'} dir={'ltr'} className={inputCls} value={f.ref} onChange={u('ref')} />
       </Field>
-      <Field label={L ? 'Bid value incl. VAT' : 'قيمة العرض شامل الضريبة'} id={'t-val'}>
+      <Field label={L ? 'Bid value incl. VAT' : 'قيمة العرض شامل الضريبة'} id={'t-val'} feedback={feedback('value')}>
         <input
           id={'t-val'}
           inputMode={'decimal'}
@@ -1130,7 +1116,7 @@ function TenderForm({ initial: e, guarantees: G, tenders: TT, banks: B, onSave: 
           placeholder={'0.00'}
         />
       </Field>
-      <Field label={L ? 'Submission deadline' : 'آخر موعد لتقديم العرض'} id={'t-dl'}>
+      <Field label={L ? 'Submission deadline' : 'آخر موعد لتقديم العرض'} id={'t-dl'} feedback={feedback('deadline')}>
         <input
           id={'t-dl'}
           type={'date'}
@@ -1183,7 +1169,7 @@ function TenderForm({ initial: e, guarantees: G, tenders: TT, banks: B, onSave: 
           {L ? 'Bid bond' : 'الضمان الابتدائي'}
         </div>
         <div className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
-          <Field label={L ? 'Bond amount' : 'قيمة الضمان'} id={'t-bamt'}>
+          <Field label={L ? 'Bond amount' : 'قيمة الضمان'} id={'t-bamt'} feedback={feedback('bondAmt')}>
             <input
               id={'t-bamt'}
               inputMode={'decimal'}
@@ -1270,7 +1256,7 @@ function TenderForm({ initial: e, guarantees: G, tenders: TT, banks: B, onSave: 
         <Button variant={'outline'} onClick={o}>
           {L ? 'Cancel' : 'إلغاء'}
         </Button>
-        <Button variant={'primary'} type={'submit'} disabled={!ok}>
+        <Button variant={'primary'} type={'submit'}>
           <Icon name={'Check'} size={16} />
           {L ? 'Save tender' : 'حفظ المنافسة'}
         </Button>
@@ -1282,6 +1268,7 @@ function TenderForm({ initial: e, guarantees: G, tenders: TT, banks: B, onSave: 
 function ProjectForm({ initial: e, invoices: t, guarantees: s, onSave: o, onCancel: r }) {
   const c = useT(),
     a = useLang(),
+    { feedback, validate } = useFormValidation(financeProjectForm, a),
     [i, n] = useState(() => ({
       no: '',
       name: '',
@@ -1305,30 +1292,24 @@ function ProjectForm({ initial: e, invoices: t, guarantees: s, onSave: o, onCanc
     d = [...new Set(t.map((h) => normName(h.project)))].sort(),
     b = [...s]
       .filter((h) => !isFinancing(h.type))
-      .sort((h, $) => String(h.number).localeCompare(String($.number))),
-    S = i.name.trim() && num(i.totalValue) > 0;
+      .sort((h, $) => String(h.number).localeCompare(String($.number)));
   return (
     <form
+      noValidate
       onSubmit={(h) => {
-        (h.preventDefault(),
-          S &&
-            o({
-              ...i,
-              name: i.name.trim(),
-              totalValue: num(i.totalValue),
-              collectedOpening: num(i.collectedOpening),
-              no: i.no === '' ? '' : num(i.no),
-            }));
+        h.preventDefault();
+        const values = validate(i);
+        if (values) o({ ...i, ...values, collectedOpening: num(i.collectedOpening), no: i.no === '' ? '' : num(i.no) });
       }}
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
     >
-      <Field label={c('fpName')} id={'p-name'} className={'sm:col-span-2'}>
+      <Field label={c('fpName')} id={'p-name'} feedback={feedback('name')} className={'sm:col-span-2'}>
         <input id={'p-name'} className={inputCls} value={i.name} onChange={u('name')} required={!0} />
       </Field>
       <Field label={c('fpOwner')} id={'p-owner'}>
         <input id={'p-owner'} className={inputCls} value={i.owner} onChange={u('owner')} />
       </Field>
-      <Field label={c('fpTotal')} id={'p-total'}>
+      <Field label={c('fpTotal')} id={'p-total'} feedback={feedback('totalValue')}>
         <input
           id={'p-total'}
           inputMode={'decimal'}
@@ -1339,7 +1320,7 @@ function ProjectForm({ initial: e, invoices: t, guarantees: s, onSave: o, onCanc
           required={!0}
         />
       </Field>
-      <Field label={c('fpStart')} id={'p-start'}>
+      <Field label={c('fpStart')} id={'p-start'} feedback={feedback('startDate')}>
         <input
           id={'p-start'}
           type={'date'}
@@ -1348,7 +1329,7 @@ function ProjectForm({ initial: e, invoices: t, guarantees: s, onSave: o, onCanc
           onChange={u('startDate')}
         />
       </Field>
-      <Field label={c('fpEnd')} id={'p-end'}>
+      <Field label={c('fpEnd')} id={'p-end'} feedback={feedback('endDate')}>
         <input
           id={'p-end'}
           type={'date'}
@@ -1431,7 +1412,7 @@ function ProjectForm({ initial: e, invoices: t, guarantees: s, onSave: o, onCanc
         <Button variant={'outline'} onClick={r}>
           {c('cancel')}
         </Button>
-        <Button variant={'primary'} type={'submit'} disabled={!S}>
+        <Button variant={'primary'} type={'submit'}>
           <Icon name={'Check'} size={16} />
           {c('saveP')}
         </Button>

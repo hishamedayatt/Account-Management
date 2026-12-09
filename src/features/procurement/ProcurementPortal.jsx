@@ -9,6 +9,7 @@ import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useCurrentUser } from '@/lib/auth/useCurrentUser';
 import { canManageUsers } from '@/lib/auth/rbac';
 import { ReadOnlyModal } from '@/components/ReadOnlyModal';
+import { Notice } from '@/components/Notice';
 import { ProcLangCtx } from './i18n';
 import { Dialog } from './components/Controls';
 import { filterOrders, OrderTable, PurchaseOrderForm } from './components/Orders';
@@ -92,7 +93,7 @@ export default function ProcurementPortal() {
     return () => clearTimeout(timeout);
   }, [notice]);
 
-  function notify(message, undo) { setNotice({ message, undo }); }
+  function notify(message, undo, tone = 'info') { setNotice({ message, undo, tone }); }
 
   function go(next) {
     if (currentTab() !== next) history.replaceState(history.state, '', `#${next}`);
@@ -181,7 +182,7 @@ export default function ProcurementPortal() {
         go('orders');
       }
     } catch (error) {
-      notify(error.message);
+      notify(error.message, null, 'error');
     }
   }
 
@@ -230,7 +231,7 @@ export default function ProcurementPortal() {
           importCsv={() => canWrite ? importInput.current.click() : setReadOnlyPopup(true)} />
         <input ref={importInput} type="file" accept=".csv,text/csv" aria-label="Import purchase orders from CSV" onChange={uploadOrders} hidden />
         <main className="mx-auto max-w-[1400px] px-5 py-6">
-          {storageError && <p role="alert" className={`mb-4 rounded-lg bg-white border border-[var(--critical)] p-3 ${dialog ? "fixed top-4 inset-x-4 z-[9999]" : ""}`}>{storageError}</p>}
+          {storageError && <Notice tone="error" className={`mb-4 ${dialog ? 'fixed top-4 inset-x-4 z-[9999]' : ''}`}>{storageError}</Notice>}
           {isHome ? <>
             <HomeMessages projects={projects} followUps={followUps} supplierGroups={supplierGroups} hideInstall={hideInstall} dismissInstall={dismissInstall} show={show} />
             <ProjectTiles projects={projects} orders={orders} shipments={shipments} rates={rates} openProject={selectProject} addProject={() => show('project')} />
@@ -264,9 +265,15 @@ export default function ProcurementPortal() {
       </div>
       <ReadOnlyModal open={readOnlyPopup} onClose={() => setReadOnlyPopup(false)} lang={lang} />
       <HubLink />
-      <div className={`toast${notice ? ' show' : ''}${notice?.undo ? ' has-action' : ''}`} role="status">
-        {notice && <><span>{notice.message}</span>{notice.undo && <button className="toast-undo" type="button" onClick={notice.undo}>Undo · تراجع</button>}</>}
-      </div>
+      {notice && <div className="fixed bottom-5 inset-x-4 z-[200] mx-auto max-w-md">
+        <Notice tone={notice.tone} lang={lang} className="shadow-lg" onDismiss={() => setNotice(null)}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span>{notice.message}</span>
+            {notice.undo && <button className="rounded-md border border-current px-2 py-1 text-xs font-semibold hover:bg-black/5"
+              type="button" onClick={notice.undo}>Undo · تراجع</button>}
+          </div>
+        </Notice>
+      </div>}
       {dialog?.type === 'project' && <ProjectForm project={dialog.record} close={close} save={(record) => saveRecord('projects', record, dialog.record ? 'Project saved.' : 'Project created', (saved) => setProjectId(saved.id))} />}
       {dialog?.type === 'order' && <PurchaseOrderForm projects={projects} defaultProject={projectId} close={close} save={(record) => saveRecord('orders', record, 'Purchase order added')} />}
       {dialog?.type === 'shipment' && <ShipmentForm order={dialog.order} orders={projectOrders} close={close} save={(record) => saveRecord('shipments', record, 'تم التحويل لتقرير الشحنات · Added to shipments')} />}

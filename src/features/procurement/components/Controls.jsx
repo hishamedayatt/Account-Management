@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { FieldError, invalidField } from '@/components/FormErrors';
 
 export function Dialog({ title, subtitle, description, close, children, wide, bare, maxWidth }) {
   const element = useRef(null);
@@ -33,24 +34,26 @@ export function Dialog({ title, subtitle, description, close, children, wide, ba
   );
 }
 
-export function Input({ label, type = 'text', span, ...rest }) {
+export function Input({ label, type = 'text', span, feedback, ...rest }) {
   const id = useId();
   return (
     <div className={`field min-w-0${span ? ' col-span-2' : ''}`}>
       <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} {...rest} />
+      <input id={id} type={type} {...rest} {...invalidField(feedback, rest['aria-describedby'])} />
+      <FieldError feedback={feedback} />
     </div>
   );
 }
 
-export function Select({ label, options, span, ...rest }) {
+export function Select({ label, options, span, feedback, ...rest }) {
   const id = useId();
   return (
     <div className={`field min-w-0${span ? ' col-span-2' : ''}`}>
       <label htmlFor={id}>{label}</label>
-      <select id={id} {...rest}>
+      <select id={id} {...rest} {...invalidField(feedback, rest['aria-describedby'])}>
         {options.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
       </select>
+      <FieldError feedback={feedback} />
     </div>
   );
 }

@@ -10,7 +10,7 @@ export const projectTabs = [
 ];
 
 export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, lang, toggleLang }) {
-  const { dict } = useProcT();
+  const { dict, p } = useProcT();
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
   useEffect(() => {
@@ -39,6 +39,7 @@ export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom,
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link className="btn btn-sm" href="/accounts">{p('Finance', 'المالية')}</Link>
           <span id="syncBadge" className={`pill ${ready ? 'amber' : 'muted'}`}><i className="dot" /><span>{ready ? (canWrite ? dict.localSaved : dict.readOnly) : dict.connecting}</span></span>
           <button className="btn btn-sm btn-accent" id="btnFollowups" title="Review suppliers due for the 15-day follow-up" type="button" onClick={() => show('follow-ups')}>📧 {dict.followUps} <span className="num">{supplierCount > 0 ? `(${supplierCount})` : ''}</span></button>
           <button className="btn btn-sm" id="btnReport" title="Weekly summary report to the project manager" type="button" onClick={() => show('report')}>📊 {dict.weeklyReport}</button>

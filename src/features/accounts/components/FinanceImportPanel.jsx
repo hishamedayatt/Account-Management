@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Notice } from '@/components/Notice';
+import { jsonImportFile } from '@/lib/formValidation';
 import { MAX_FINANCE_IMPORT_BYTES, parseFinanceImport } from '../data/financeImport';
 
+const financeBackup = jsonImportFile(MAX_FINANCE_IMPORT_BYTES);
+
 export function FinanceImportPanel({ onImported }) {
+  const errorId = useId();
   const [backup, setBackup] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -18,7 +23,8 @@ export function FinanceImportPanel({ onImported }) {
     if (!file) return;
     setBusy(true);
     try {
-      if (file.size > MAX_FINANCE_IMPORT_BYTES) throw new Error('The file exceeds 10 MiB.');
+      const checked = financeBackup.safeParse(file);
+      if (!checked.success) throw new Error(checked.error.issues[0].message);
       const { rows, counts, warnings } = parseFinanceImport(await file.text());
       setBackup({ file, counts, total: rows.length, warnings });
     } catch (err) {
@@ -62,8 +68,10 @@ export function FinanceImportPanel({ onImported }) {
       <label className="block text-sm font-medium">
         ملف المالية · Finance file
         <input type="file" accept=".json,application/json" disabled={busy} onChange={previewFile}
+          aria-invalid={Boolean(error) || undefined} aria-describedby={error ? errorId : undefined}
           className="mt-1 block max-w-full rounded-lg border border-slate-300 p-2 text-sm" />
       </label>
+      {error && <Notice id={errorId} tone="error" lang="ar" onDismiss={() => setError('')}>{error}</Notice>}
       {backup && <div dir="ltr" className="space-y-3 text-sm text-start">
         <p><strong>{backup.total}</strong> records in <bdi>{backup.file.name}</bdi></p>
         <dl className="flex flex-wrap gap-x-5 gap-y-1">
@@ -77,11 +85,10 @@ export function FinanceImportPanel({ onImported }) {
           {busy ? 'جارٍ الاستيراد · Importing…' : 'تأكيد الاستيراد · Confirm import'}
         </button>
       </div>}
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {result && <p role="status" className="text-sm text-emerald-800">
+      {result && <Notice tone="success" lang="ar" onDismiss={() => setResult(null)}>
         تمت إضافة {result.added} وتجاوز {result.skipped} · Added {result.added}, skipped {result.skipped} existing.
         {' '}<a href="/accounts" className="underline">فتح المالية · Open Finance</a>
-      </p>}
+      </Notice>}
     </section>
   );
 }
