@@ -1,3 +1,5 @@
+import { formatDecimal } from '@/lib/formatters';
+
 function parseLeadTimeDays(text) {
   if (!text) return null;
   const t = String(text).toLowerCase();
@@ -215,8 +217,7 @@ export function derivePayments(po) {
 }
 
 export function fmtSAR(n) {
-  if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
-  return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return formatDecimal(n);
 }
 
 export function projectStats(list, rates = DEFAULT_FX) {

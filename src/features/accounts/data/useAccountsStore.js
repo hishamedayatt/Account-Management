@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from '../translations';
 import { setLinks, uid, virtualLiabs } from '../model';
 import { getAccountsDatabase } from './accountsDatabase';
 
+const FINANCE_REFRESH_MS = 30_000;
+
 function useStore(canWrite, denyChange) {
   const [e, t] = useState('loading'),
     [s, o] = useState([]),
@@ -16,13 +18,14 @@ function useStore(canWrite, denyChange) {
     [tn, setTn] = useState([]),
     j = useRef(null);
   useEffect(() => {
+    const controller = new AbortController();
     let D = [],
       C = !1;
     const y = () => {
       if (!C) t('unavailable');
     };
     return (
-      getAccountsDatabase(canWrite)
+      getAccountsDatabase(canWrite, controller.signal)
         .then((w) => {
           if (C) return;
           if (!w) return y();
@@ -96,9 +99,22 @@ function useStore(canWrite, denyChange) {
                 () => {},
               ),
             ));
+          const refresh = async () => {
+            if (document.visibilityState !== 'visible') return;
+            if (await w.refresh() === 'unauthorized') y();
+          };
+          const interval = setInterval(refresh, FINANCE_REFRESH_MS);
+          window.addEventListener('focus', refresh);
+          document.addEventListener('visibilitychange', refresh);
+          D.push(() => {
+            clearInterval(interval);
+            window.removeEventListener('focus', refresh);
+            document.removeEventListener('visibilitychange', refresh);
+          });
         })
         .catch(() => { if (!C) t('unavailable'); }),
       () => {
+        controller.abort();
         ((C = !0), D.forEach((w) => w && w()));
       }
     );
@@ -203,7 +219,19 @@ function useStore(canWrite, denyChange) {
             await f.doc('meta/invoices').set(F));
         } else (b(B), h(F));
       },
-      saveGuarantee: (B) => y('guarantees', B, i),
+      saveGuarantee: async (B) => {
+        const savedId = B.id || uid();
+        const nextG = { ...B, id: savedId };
+        await y('guarantees', nextG, i);
+        const linkedProjects = L.filter((proj) => proj.guaranteeId === savedId && (proj.guaranteeRef || '') !== (nextG.number || ''));
+        if (linkedProjects.length) {
+          await w(linkedProjects, (proj) => y('projects', { ...proj, guaranteeRef: nextG.number || '', editedAt: new Date().toISOString() }, _));
+        }
+        const linkedTenders = tn.filter((t) => t.bondId === savedId && ((t.bondNo || '') !== (nextG.number || '') || (t.bank || '') !== (nextG.bank || '')));
+        if (linkedTenders.length) {
+          await w(linkedTenders, (t) => y('tenders', { ...t, bondNo: nextG.number || '', bank: nextG.bank || t.bank || '' }, setTn));
+        }
+      },
       saveTender: (B) => y('tenders', B, setTn),
       deleteTender: (B) => m('tenders', B, setTn),
       replaceTenders: async (dp, B, X = []) => {
@@ -218,20 +246,33 @@ function useStore(canWrite, denyChange) {
           setTn((P) => [...P.filter((f) => !gi.has(f.id) && !F.has(f.id)), ...B]);
         }
       },
-      deleteGuarantee: (B) => m('guarantees', B, i),
+      deleteGuarantee: async (B) => {
+        await m('guarantees', B, i);
+        const linkedProjects = L.filter((proj) => proj.guaranteeId === B);
+        if (linkedProjects.length) {
+          await w(linkedProjects, (proj) => y('projects', { ...proj, guaranteeId: '', guaranteeRef: '', editedAt: new Date().toISOString() }, _));
+        }
+        const linkedTenders = tn.filter((t) => t.bondId === B);
+        if (linkedTenders.length) {
+          await w(linkedTenders, (t) => y('tenders', { ...t, bondId: '' }, setTn));
+        }
+      },
       saveInvoice: (B) => y('invoices', B, b),
       saveFollowup: async (B) => {
         C() ? await j.current.doc('meta/followup').set(B) : setFuD(B);
       },
-      saveProject: (B) =>
-        y(
+      saveProject: (B) => {
+        const linkedG = B.guaranteeId ? a.find((g) => g.id === B.guaranteeId) : null;
+        return y(
           'projects',
           {
             ...B,
+            ...(linkedG && !B.guaranteeRef ? { guaranteeRef: linkedG.number || '' } : {}),
             editedAt: new Date().toISOString(),
           },
           _,
-        ),
+        );
+      },
       deleteProject: (B) => m('projects', B, _),
       deleteInvoice: (B) => m('invoices', B, b),
       saveCaps: async (B) => {
@@ -291,7 +332,7 @@ function useStore(canWrite, denyChange) {
         } else (i(B), u(P));
       },
     };
-  }, [e, s, r, a, n, d, $, tn]);
+  }, [e, s, r, a, n, d, $, L, tn]);
   const actions = useMemo(() => {
     if (canWrite && e === 'db') return E;
     if (canWrite) {

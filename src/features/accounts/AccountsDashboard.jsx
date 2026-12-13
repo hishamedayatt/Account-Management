@@ -1,11 +1,11 @@
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useStore } from './data/useAccountsStore';
 import { ReadOnlyModal } from '@/components/ReadOnlyModal';
+import { BrandLoading } from '@/components/BrandLoading';
+import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
 import { DICT, LangCtx, MONTHS, useCallback, useEffect, useMemo, useState } from './translations';
 import {
   G_ACTIVE,
-  SAMPLE_ACCOUNTS,
-  SAMPLE_LIABILITIES,
   STATUS,
   bankKey,
   bankLabel,
@@ -56,7 +56,7 @@ function App() {
     denyChange = useCallback(() => setReadOnlyPopup(true), []),
     e = useStore(canWrite, denyChange),
     { accounts: t, liabilities: s, guarantees: o, meta: r, invoices: c, invMeta: a, mode: i } = e,
-    [n, u] = useState(() => (loadPref('wsh_cash_lang', 'ar') === 'en' ? 'en' : 'ar')),
+    { lang: n, dir, toggleLang } = usePortalLanguage(),
     [d, b] = useState(
       () =>
         document.documentElement.getAttribute('data-theme') ||
@@ -91,7 +91,7 @@ function App() {
     });
   useEffect(() => {
     const root = document.documentElement;
-    const initial = ['lang', 'dir', 'data-theme'].map((attribute) => [attribute, root.getAttribute(attribute)]);
+    const initialTheme = root.getAttribute('data-theme');
     const x = () => {
       const l = (location.hash || '').slice(1);
       B.includes(l) && M(l);
@@ -99,10 +99,8 @@ function App() {
     window.addEventListener('hashchange', x);
     return () => {
       window.removeEventListener('hashchange', x);
-      initial.forEach(([attribute, value]) => {
-        if (value === null) root.removeAttribute(attribute);
-        else root.setAttribute(attribute, value);
-      });
+      if (initialTheme === null) root.removeAttribute('data-theme');
+      else root.setAttribute('data-theme', initialTheme);
     };
   }, []);
   const F = (x) => {
@@ -115,10 +113,7 @@ function App() {
     });
   };
   useEffect(() => {
-    (document.documentElement.setAttribute('dir', n === 'ar' ? 'rtl' : 'ltr'),
-      document.documentElement.setAttribute('lang', n),
-      (document.title = n === 'ar' ? 'لوحة النقد والالتزامات' : 'Cash & Obligations'),
-      savePref('wsh_cash_lang', n));
+    document.title = n === 'ar' ? 'لوحة النقد والالتزامات' : 'Cash & Obligations';
   }, [n]);
   const f = (x, ...l) => {
       var I, G;
@@ -248,14 +243,14 @@ function App() {
     return <div className="p-8 text-center" role="alert">{n === 'ar' ? 'تعذّر تحميل البيانات. أعد تحميل الصفحة للمحاولة مجدداً.' : 'Finance data is unavailable. Reload the page to try again.'}</div>;
   }
   return i === 'loading' ? (
-    <LangCtx.Provider value={n}>
-      <div className={'min-h-[60vh] grid place-items-center text-muted text-sm'}>{f('loading')}</div>
-    </LangCtx.Provider>
+    <BrandLoading screen="finance" />
   ) : (
     <LangCtx.Provider value={n}>
       <div
         className={'wsh-page w-full min-h-dvh px-4 sm:px-6 py-5 flex flex-col gap-5'}
         data-readonly={!canWrite ? 'true' : undefined}
+        lang={n}
+        dir={dir}
       >
         <header className={'flex flex-wrap items-center justify-between gap-3'}>
           <div className={'flex items-center gap-3'}>
@@ -310,13 +305,13 @@ function App() {
             <Button
               variant={'outline'}
               className={'font-semibold'}
-              onClick={() => u(n === 'ar' ? 'en' : 'ar')}
+              onClick={toggleLang}
               aria-label={f('langSwitch')}
             >
               <Icon name={'Languages'} size={16} />
               {f('langSwitch')}
             </Button>
-            <div className={'relative'}>
+            {/* <div className={'relative'}>
               <IconBtn icon={'Database'} label={f('dataMenu')} disabled={!canWrite} onClick={() => (canWrite ? m(!y) : setReadOnlyPopup(true))} />
               {y && (
                 <React.Fragment>
@@ -326,28 +321,6 @@ function App() {
                       'absolute end-0 mt-1 z-40 w-64 bg-surface border border-line rounded-lg shadow-xl p-1'
                     }
                   >
-                    {process.env.NODE_ENV === 'development' && <button
-                      type={'button'}
-                      className={
-                        'w-full flex items-center gap-2 text-sm px-3 py-2 rounded-md hover:bg-surface2 text-start'
-                      }
-                      onClick={() => {
-                        (m(!1),
-                          E({
-                            title: f('loadSample'),
-                            body: f('loadSampleBody'),
-                            action: f('replaceData'),
-                            onConfirm: () =>
-                              Y(
-                                () => e.replaceAll(SAMPLE_ACCOUNTS, SAMPLE_LIABILITIES),
-                                f('sampleLoaded'),
-                              ),
-                          }));
-                      }}
-                    >
-                      <Icon name={'RotateCcw'} size={16} />
-                      {f('loadSample')}
-                    </button>}
                     <button
                       type={'button'}
                       className={
@@ -370,7 +343,7 @@ function App() {
                   </div>
                 </React.Fragment>
               )}
-            </div>
+            </div> */}
             <IconBtn
               icon={d === 'dark' ? 'Sun' : 'Moon'}
               label={f(d === 'dark' ? 'themeLight' : 'themeDark')}
@@ -396,11 +369,6 @@ function App() {
           </div>
         </header>
         <AppHint />
-        {!canWrite && <div className={'rounded-lg border border-warn/40 bg-warn/10 px-4 py-2 text-xs font-semibold text-warn'}>
-            {n === 'ar'
-              ? 'عرض فقط'
-              : 'Read only'}
-          </div>}
         <nav
           className={
             'app-tabs sticky z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-bg/95 backdrop-blur border-b border-line'

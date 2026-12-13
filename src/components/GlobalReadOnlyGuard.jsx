@@ -2,21 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { ReadOnlyModal } from './ReadOnlyModal';
-
-function detectLang() {
-  if (typeof document === 'undefined') return 'ar';
-  const routeEl = document.querySelector('[lang]');
-  const lang = routeEl?.getAttribute('lang') || document.documentElement.getAttribute('lang') || 'ar';
-  return lang === 'en' ? 'en' : 'ar';
-}
+import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
 
 export function GlobalReadOnlyGuard() {
   const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState('ar');
+  const { lang } = usePortalLanguage();
 
   useEffect(() => {
     const showPopup = () => {
-      setLang(detectLang());
       setOpen(true);
     };
 

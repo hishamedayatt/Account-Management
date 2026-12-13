@@ -3,11 +3,13 @@ import { mergeChanges } from './mergeChanges.mjs';
 
 const emptyData = { projects: [], orders: [], shipments: [], rates: { SAR: 1 } };
 
-async function loadSnapshot() {
-  const response = await fetch('/api/procurement', { cache: 'no-store' });
+async function loadSnapshot(signal) {
+  const response = await fetch('/api/procurement', { cache: 'no-store', signal });
   if (!response.ok) throw new Error('Procurement data is unavailable. Reload to try again.');
   return response.json();
 }
+
+const PROCUREMENT_REFRESH_MS = 30_000;
 
 export function useProcurementData(canWrite, denyChange) {
   const [data, setData] = useState(emptyData);
@@ -15,6 +17,8 @@ export function useProcurementData(canWrite, denyChange) {
   const [storageError, setStorageError] = useState('');
   const current = useRef(null);
   const queue = useRef(Promise.resolve());
+  const savingRef = useRef(false);
+  const saveVersion = useRef(0);
 
   function publish(snapshot) {
     current.current = snapshot;
@@ -22,11 +26,37 @@ export function useProcurementData(canWrite, denyChange) {
   }
 
   useEffect(() => {
-    let active = true;
-    loadSnapshot().then((snapshot) => {
-      if (active) { publish(snapshot); setReady(true); }
-    }).catch((error) => { if (active) setStorageError(error.message); });
-    return () => { active = false; };
+    const controller = new AbortController();
+    let refreshing = false;
+    const refresh = async () => {
+      if (document.visibilityState !== 'visible' || savingRef.current || refreshing) return;
+      refreshing = true;
+      const readVersion = saveVersion.current;
+      try {
+        const latest = await loadSnapshot(controller.signal);
+        if (controller.signal.aborted || savingRef.current || readVersion !== saveVersion.current) return;
+        const previous = current.current;
+        if (latest.revision !== previous?.revision) publish(latest);
+        if (!previous) {
+          setReady(true);
+          setStorageError('');
+        }
+      } catch (error) {
+        if (!controller.signal.aborted && !current.current) setStorageError(error.message);
+      } finally {
+        refreshing = false;
+      }
+    };
+    refresh();
+    const interval = setInterval(refresh, PROCUREMENT_REFRESH_MS);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, []);
 
   function changeData(update) {
@@ -34,6 +64,8 @@ export function useProcurementData(canWrite, denyChange) {
     async function save() {
       const base = current.current;
       if (!base) return false;
+      savingRef.current = true;
+      saveVersion.current++;
       try {
         const edited = update(base);
         let next = edited;
@@ -56,6 +88,8 @@ export function useProcurementData(canWrite, denyChange) {
         setStorageError('Another editor changed these records. Review the latest values before retrying.');
       } catch (error) {
         setStorageError(error.message);
+      } finally {
+        savingRef.current = false;
       }
       return false;
     }

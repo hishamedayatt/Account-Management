@@ -2893,22 +2893,9 @@ html[data-theme='dark'] .procurement-route {
   border: 1px solid var(--line);
 }
 
-.procurement-route #wsh-hub {
-  position: fixed;
-  z-index: 60;
-  left: 16px;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border: 1px solid var(--line);
+.procurement-route .hub-back {
   border-radius: 999px;
-  background: var(--surface);
   color: var(--accent);
-  box-shadow: var(--shadow);
-  font: 600 13px 'IBM Plex Sans', Tahoma, sans-serif;
-  text-decoration: none;
 }
 
 .procurement-route .procurement-dialog.modal {

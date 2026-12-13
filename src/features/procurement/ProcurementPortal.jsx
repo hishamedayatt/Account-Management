@@ -6,7 +6,9 @@ import { derivePO, deriveShip, todayUTC, toISODate } from './model';
 import { exportOrders, importOrders } from './orderCsv';
 import { useProcurementData } from './useProcurementData';
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
+import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
 import { ReadOnlyModal } from '@/components/ReadOnlyModal';
+import { BrandLoading } from '@/components/BrandLoading';
 import { Notice } from '@/components/Notice';
 import { ProcLangCtx } from './i18n';
 import { Dialog } from './components/Controls';
@@ -15,7 +17,7 @@ import { Payments } from './components/Payments';
 import { ProjectOverview, ProjectTiles } from './components/ProjectOverview';
 import { ShipmentForm, Shipments } from './components/Shipments';
 import { ExchangeRates, FollowUps, ProjectForm, HelpDialog, InstallDialog } from './components/PortalTools';
-import { DetailBar, HomeMessages, HubLink, PortalFooter, PortalHeader, projectTabs } from './components/PortalLayout';
+import { DetailBar, HomeMessages, PortalFooter, PortalHeader, projectTabs } from './components/PortalLayout';
 import { WeeklyReport } from './components/WeeklyReport';
 
 const allProjects = '__all__';
@@ -43,7 +45,7 @@ export default function ProcurementPortal() {
   const [reportProjectId, setReportProjectId] = useState(null);
   const [notice, setNotice] = useState(null);
   const [zoom, setZoom] = useState(100);
-  const [lang, setLang] = useState('en');
+  const { lang, dir, toggleLang } = usePortalLanguage();
   const [installEvent, setInstallEvent] = useState(null);
   const [hideInstall, setHideInstall] = useState(false);
   const importInput = useRef(null);
@@ -71,8 +73,6 @@ export default function ProcurementPortal() {
       setHideInstall(localStorage.getItem('instCtaHidden') === '1' || matchMedia('(display-mode: standalone)').matches);
       const savedZoom = Number(localStorage.getItem('portalZoom'));
       if (savedZoom >= 0.7 && savedZoom <= 1.5) setZoom(Math.round(savedZoom * 100));
-      const savedLang = localStorage.getItem('wsh_proc_lang');
-      if (savedLang === 'ar' || savedLang === 'en') setLang(savedLang);
     } catch {}
     window.addEventListener('hashchange', update);
     window.addEventListener('beforeinstallprompt', captureInstall);
@@ -137,7 +137,19 @@ export default function ProcurementPortal() {
     try {
       const updatedAt = new Date().toISOString();
       const complete = { createdAt: updatedAt, ...record, id: record.id || crypto.randomUUID(), updatedAt };
-      if (await changeData((current) => ({ ...current, [collection]: upsert(current[collection], complete) }))) {
+      if (await changeData((current) => {
+        const next = { ...current, [collection]: upsert(current[collection], complete) };
+        if (collection === 'orders') {
+          next.shipments = current.shipments.map((s) => s.poId === complete.id
+            ? { ...s, poNumber: complete.poNumber, projectId: complete.projectId, updatedAt }
+            : s);
+        } else if (collection === 'shipments' && complete.poId && complete.siteStatus === 'Delivered') {
+          next.orders = current.orders.map((o) => o.id === complete.poId
+            ? { ...o, manualStatus: 'Delivered', actualDelivery: complete.actualArrival || o.actualDelivery, updatedAt }
+            : o);
+        }
+        return next;
+      })) {
         close();
         notify(success);
         afterSave?.(complete);
@@ -153,16 +165,38 @@ export default function ProcurementPortal() {
 
   function patchOrder(id, update) {
     const changedAt = new Date().toISOString();
-    return updateOrders((list) => list.map((item) => item.id === id
-      ? { ...item, ...(typeof update === 'function' ? update(item) : update), updatedAt: changedAt }
-      : item));
+    return changeData((current) => {
+      let updatedOrder = null;
+      const orders = current.orders.map((item) => {
+        if (item.id !== id) return item;
+        updatedOrder = { ...item, ...(typeof update === 'function' ? update(item) : update), updatedAt: changedAt };
+        return updatedOrder;
+      });
+      const shipments = updatedOrder
+        ? current.shipments.map((s) => s.poId === id
+            ? { ...s, poNumber: updatedOrder.poNumber, projectId: updatedOrder.projectId, updatedAt: changedAt }
+            : s)
+        : current.shipments;
+      return { ...current, orders, shipments };
+    });
   }
 
   function patchShipment(id, update) {
     const changedAt = new Date().toISOString();
-    return changeData((current) => ({ ...current, shipments: current.shipments.map((item) => item.id === id
-      ? { ...item, ...(typeof update === 'function' ? update(item) : update), updatedAt: changedAt }
-      : item) }));
+    return changeData((current) => {
+      let updatedShipment = null;
+      const shipments = current.shipments.map((item) => {
+        if (item.id !== id) return item;
+        updatedShipment = { ...item, ...(typeof update === 'function' ? update(item) : update), updatedAt: changedAt };
+        return updatedShipment;
+      });
+      const orders = updatedShipment?.poId && updatedShipment.siteStatus === 'Delivered'
+        ? current.orders.map((o) => o.id === updatedShipment.poId
+            ? { ...o, manualStatus: 'Delivered', actualDelivery: updatedShipment.actualArrival || o.actualDelivery, updatedAt: changedAt }
+            : o)
+        : current.orders;
+      return { ...current, shipments, orders };
+    });
   }
 
   async function uploadOrders(event) {
@@ -199,16 +233,11 @@ export default function ProcurementPortal() {
     }
   }
 
-  function toggleLang() {
-    const next = lang === 'ar' ? 'en' : 'ar';
-    setLang(next);
-    try { localStorage.setItem('wsh_proc_lang', next); } catch {}
-  }
-
-  if (!ready) return <main className="p-8 text-center" role={storageError ? 'alert' : 'status'}>
-    {storageError ? (lang === 'ar' ? 'تعذّر تحميل بيانات المشتريات. أعد تحميل الصفحة للمحاولة مجدداً.' : 'Procurement data is unavailable. Reload the page to try again.') :
-      (lang === 'ar' ? 'جارٍ التحميل…' : 'Loading procurement…')}
-  </main>;
+  if (!ready) return storageError ? (
+    <main className="p-8 text-center" lang={lang} dir={dir} role="alert">
+      {lang === 'ar' ? 'تعذّر تحميل بيانات المشتريات. أعد تحميل الصفحة للمحاولة مجدداً.' : 'Procurement data is unavailable. Reload the page to try again.'}
+    </main>
+  ) : <BrandLoading screen="procurement" />;
 
   return (
     <ProcLangCtx.Provider value={lang}>
@@ -216,15 +245,15 @@ export default function ProcurementPortal() {
       className={`procurement-route ${isHome ? 'home' : `detail sec-${tab}`}${project ? ' one-proj' : ''}${tab === 'shipments' ? ' view-ship' : ''}`}
       data-readonly={!canWrite ? 'true' : undefined}
       lang={lang}
-      dir={lang === 'ar' ? 'rtl' : 'ltr'}
+      dir={dir}
       style={{ zoom: zoom / 100 }}
     >
       <div className="min-h-screen" id="appRoot">
         <PortalHeader canWrite={canWrite} ready={ready} supplierCount={supplierGroups.size} zoom={zoom} changeZoom={changeZoom} show={show}
-          lang={lang} toggleLang={toggleLang}
+          toggleLang={toggleLang}
           exportCsv={() => downloadCsv(`po-tracker-${project?.id || 'all-projects'}-${toISODate(todayUTC())}.csv`, exportOrders(visibleOrders, projects, rates))}
           importCsv={() => canWrite ? importInput.current.click() : setReadOnlyPopup(true)} />
-        <input ref={importInput} type="file" accept=".csv,text/csv" aria-label="Import purchase orders from CSV" onChange={uploadOrders} hidden />
+        <input ref={importInput} type="file" accept=".csv,text/csv" aria-label={lang === 'ar' ? 'استيراد أوامر الشراء من ملف CSV' : 'Import purchase orders from CSV'} onChange={uploadOrders} hidden />
         <main className="mx-auto max-w-[1400px] px-5 py-6">
           {storageError && <Notice tone="error" className={`mb-4 ${dialog ? 'fixed top-4 inset-x-4 z-[9999]' : ''}`}>{storageError}</Notice>}
           {isHome ? <>
@@ -249,7 +278,6 @@ export default function ProcurementPortal() {
         </main>
       </div>
       <ReadOnlyModal open={readOnlyPopup} onClose={() => setReadOnlyPopup(false)} lang={lang} />
-      <HubLink />
       {notice && <div className="fixed bottom-5 inset-x-4 z-[200] mx-auto max-w-md">
         <Notice tone={notice.tone} lang={lang} className="shadow-lg" onDismiss={() => setNotice(null)}>
           <div className="flex flex-wrap items-center gap-2">

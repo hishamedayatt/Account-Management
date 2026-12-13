@@ -2,13 +2,20 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowRight, LogOut, Shield, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Globe, LogOut, Shield, Trash2, UserPlus } from 'lucide-react';
 import { roleLabel } from '@/lib/auth/rbac';
+import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
 import { FinanceImportPanel } from '@/features/accounts/components/FinanceImportPanel';
 import { ProcurementImportPanel } from '@/features/procurement/components/ProcurementImportPanel';
 import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
 import { Notice } from '@/components/Notice';
+import { BrandLoading } from '@/components/BrandLoading';
 import { addUserForm } from '@/lib/formValidation';
+import '@fontsource/ibm-plex-sans-arabic/400.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/ibm-plex-sans-arabic/700.css';
+import '@/features/hub/hub.css';
+import './users.css';
 
 const fieldLabels = {
   name: 'الاسم الكامل · Full Name', email: 'البريد الإلكتروني · Email', password: 'كلمة المرور · Password',
@@ -46,22 +53,22 @@ function DeleteUserDialog({ user, onCancel, onDelete }) {
   return (
     <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={bodyId}
       onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}
-      className="portal-confirm-dialog fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl">
+      className="portal-confirm-dialog user-delete-dialog">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-red-100 text-red-700">
+        <span className="user-delete-icon grid size-10 shrink-0 place-items-center rounded-xl">
           <Trash2 size={18} aria-hidden="true" />
         </span>
         <h2 id={titleId} className="font-bold">حذف المستخدم · Delete user</h2>
       </div>
-      <p id={bodyId} className="mt-3 break-words text-sm text-slate-600">
+      <p id={bodyId} className="user-muted mt-3 break-words text-sm">
         سيتم حذف حساب <bdi className="font-semibold">{user.email}</bdi>. This account will be deleted.
       </p>
       {error && <Notice tone="error" className="mt-4">{error}</Notice>}
       <div className="mt-5 flex justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={busy} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50">
+        <button type="button" onClick={onCancel} disabled={busy} className="portal-action">
           إلغاء · Cancel
         </button>
-        <button type="button" onClick={confirmDelete} disabled={busy} className="rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50">
+        <button type="button" onClick={confirmDelete} disabled={busy} className="portal-action user-delete-confirm">
           {busy ? 'جارٍ الحذف · Deleting…' : 'حذف المستخدم · Delete user'}
         </button>
       </div>
@@ -82,8 +89,54 @@ export default function UsersAdminPage() {
   const [password, setPassword] = useState('');
   const [department, setDepartment] = useState('');
   const [role, setRole] = useState('procurement');
-  const { validate, feedback } = useFormValidation(addUserForm, 'both');
-  const inputClass = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm';
+  const { lang, dir, toggleLang } = usePortalLanguage();
+  const { validate, feedback } = useFormValidation(addUserForm, lang);
+  const inputClass = 'user-input';
+  const labels = lang === 'ar'
+    ? {
+        title: 'إدارة المستخدمين والصلاحيات',
+        subtitle: 'إضافة الموظفين وتحديد صلاحياتهم (RBAC)',
+        portal: 'بوابة وشنه',
+        signOut: 'خروج',
+        langSwitch: 'EN',
+        langLabel: 'Switch to English',
+        addUserTitle: 'إضافة مستخدم جديد',
+        saving: 'جاري الحفظ…',
+        addUserBtn: '+ إضافة المستخدم',
+        colName: 'الاسم',
+        colEmail: 'البريد الإلكتروني',
+        colDept: 'القسم',
+        colRole: 'الصلاحية',
+        colStatus: 'الحالة',
+        colActions: 'إجراءات',
+        directory: 'المستخدمون المسجلون',
+        empty: 'لا يوجد مستخدمون مسجلون في قاعدة البيانات بعد.',
+        active: 'نشط',
+        disabled: 'معطّل',
+        delTitle: 'حذف',
+      }
+    : {
+        title: 'User Management & Permissions',
+        subtitle: 'Add employees and manage RBAC permissions',
+        portal: 'Washnah Portal',
+        signOut: 'Sign Out',
+        langSwitch: 'عربي',
+        langLabel: 'التبديل إلى العربية',
+        addUserTitle: 'Add New User',
+        saving: 'Saving…',
+        addUserBtn: '+ Add User',
+        colName: 'Name',
+        colEmail: 'Email',
+        colDept: 'Department',
+        colRole: 'Role',
+        colStatus: 'Status',
+        colActions: 'Actions',
+        directory: 'Registered users',
+        empty: 'No users registered in the database yet.',
+        active: 'Active',
+        disabled: 'Disabled',
+        delTitle: 'Delete',
+      };
 
   async function loadUsers() {
     setLoading(true);
@@ -161,110 +214,123 @@ export default function UsersAdminPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-slate-50 p-4 sm:p-8" dir="rtl" lang="ar">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200 px-5 py-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <Shield className="w-6 h-6 text-[#2a337e]" />
+    <div className="hub-route users-route min-h-dvh" dir={dir} lang={lang}>
+      <div className="wrap">
+        <header className="top">
+          <div className="brand">
+            <span className="users-brand-icon"><Shield size={23} aria-hidden="true" /></span>
             <div>
-              <h1 className="text-lg font-bold text-slate-900">إدارة المستخدمين والصلاحيات · User Management</h1>
-              <p className="text-xs text-slate-500">إضافة الموظفين وتحديد صلاحياتهم (RBAC)</p>
+              <h1>{labels.title}</h1>
+              <p className="lead">{labels.subtitle}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Link href="/" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-              <ArrowRight className="w-4 h-4" />
-              بوابة وشنه
+          <div className="portal-actions">
+            <Link href="/" className="portal-action">
+              {lang === 'ar' ? <ArrowRight size={16} aria-hidden="true" /> : <ArrowLeft size={16} aria-hidden="true" />}
+              {labels.portal}
             </Link>
             <button
               type="button"
-              onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              onClick={toggleLang}
+              aria-label={labels.langLabel}
+              className="portal-action"
             >
-              <LogOut className="w-4 h-4" />
-              خروج
+              <Globe size={16} aria-hidden="true" />
+              {labels.langSwitch}
+            </button>
+            <button
+              type="button"
+              onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }}
+              className="portal-action"
+            >
+              <LogOut size={16} aria-hidden="true" />
+              {labels.signOut}
             </button>
           </div>
         </header>
 
-        {error && <Notice tone="error" lang="ar" onDismiss={() => setError('')}>{error}</Notice>}
-        {success && <Notice tone="success" lang="ar" onDismiss={() => setSuccess('')}>{success}</Notice>}
+        <main className="portal-body user-content">
+          {error && <Notice tone="error" lang={lang} onDismiss={() => setError('')}>{error}</Notice>}
+          {success && <Notice tone="success" lang={lang} onDismiss={() => setSuccess('')}>{success}</Notice>}
 
-        <section className="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
-          <h2 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
-            <UserPlus className="w-4 h-4 text-[#2a337e]" />
-            إضافة مستخدم جديد · Add User
-          </h2>
-          <form noValidate onSubmit={createUser} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {[
-              { key: 'name', value: name, setValue: setName, autoComplete: 'off' },
-              { key: 'email', value: email, setValue: setEmail, type: 'email', dir: 'ltr', placeholder: 'email@company.com', autoComplete: 'off' },
-              { key: 'password', value: password, setValue: setPassword, type: 'password', dir: 'ltr', autoComplete: 'new-password' },
-              { key: 'department', value: department, setValue: setDepartment, autoComplete: 'off' },
-            ].map(({ key, value, setValue, ...props }) => <div key={key} className="text-xs font-medium text-slate-700">
-              <label htmlFor={`add-user-${key}`} className="mb-1.5 block">{fieldLabels[key]}</label>
-              <input id={`add-user-${key}`} {...props} required value={value} onChange={event => setValue(event.target.value)} className={inputClass}
-                {...invalidField(feedback(key))} />
-              <FieldError feedback={feedback(key)} />
-            </div>)}
-            <div className="text-xs font-medium text-slate-700">
-              <label htmlFor="add-user-role" className="mb-1.5 block">{fieldLabels.role}</label>
-              <select id="add-user-role" value={role} onChange={(e) => setRole(e.target.value)} className={inputClass} {...invalidField(feedback('role'))}>
-                {ROLE_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-              </select>
-              <FieldError feedback={feedback('role')} />
-            </div>
-            <button type="submit" disabled={saving} className="mt-5 self-start rounded-xl px-4 py-2 text-sm font-semibold text-white disabled:opacity-60" style={{ background: '#2a337e' }}>
-              {saving ? 'جاري الحفظ…' : '+ إضافة المستخدم · Add User'}
-            </button>
-          </form>
-        </section>
+          <section className="user-section user-form" aria-labelledby="add-user-title">
+            <h2 id="add-user-title" className="user-section-title mb-4 flex items-center gap-2">
+              <UserPlus size={18} aria-hidden="true" />
+              {labels.addUserTitle}
+            </h2>
+            <form noValidate onSubmit={createUser} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {[
+                { key: 'name', value: name, setValue: setName, autoComplete: 'off' },
+                { key: 'email', value: email, setValue: setEmail, type: 'email', dir: 'ltr', placeholder: 'email@company.com', autoComplete: 'off' },
+                { key: 'password', value: password, setValue: setPassword, type: 'password', dir: 'ltr', autoComplete: 'new-password' },
+                { key: 'department', value: department, setValue: setDepartment, autoComplete: 'off' },
+              ].map(({ key, value, setValue, ...props }) => <div key={key} className="min-w-0 text-xs font-semibold">
+                <label htmlFor={`add-user-${key}`} className="mb-1.5 block">{fieldLabels[key]}</label>
+                <input id={`add-user-${key}`} {...props} required value={value} onChange={event => setValue(event.target.value)} className={inputClass}
+                  {...invalidField(feedback(key))} />
+                <FieldError feedback={feedback(key)} />
+              </div>)}
+              <div className="min-w-0 text-xs font-semibold">
+                <label htmlFor="add-user-role" className="mb-1.5 block">{fieldLabels.role}</label>
+                <select id="add-user-role" value={role} onChange={(e) => setRole(e.target.value)} className={inputClass} {...invalidField(feedback('role'))}>
+                  {ROLE_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                </select>
+                <FieldError feedback={feedback('role')} />
+              </div>
+              <div className="self-end">
+                <button type="submit" disabled={saving} className="portal-action user-primary w-full sm:w-auto">
+                  {saving ? labels.saving : labels.addUserBtn}
+                </button>
+              </div>
+            </form>
+          </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <FinanceImportPanel />
-          <ProcurementImportPanel />
-        </div>
-
-        <section className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-start">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
-                <tr>
-                  <th className="px-4 py-3 text-start">الاسم · Name</th>
-                  <th className="px-4 py-3 text-start">البريد · Email</th>
-                  <th className="px-4 py-3 text-start">القسم · Dept</th>
-                  <th className="px-4 py-3 text-start">الصلاحية · Role</th>
-                  <th className="px-4 py-3 text-start">الحالة · Status</th>
-                  <th className="px-4 py-3 text-end">إجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {loading ? (
-                  <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-400">جاري التحميل…</td></tr>
-                ) : users.length === 0 ? (
-                  <tr><td colSpan={6} className="px-4 py-6 text-center text-slate-400">لا يوجد مستخدمون مسجلون في قاعدة البيانات بعد.</td></tr>
-                ) : users.map((u) => (
-                  <tr key={u.id}>
-                    <td className="px-4 py-3 font-medium text-slate-900">{u.name}</td>
-                    <td className="px-4 py-3 text-slate-600" dir="ltr">{u.email}</td>
-                    <td className="px-4 py-3 text-slate-600">{u.department}</td>
-                    <td className="px-4 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{roleLabel(u.role, 'ar')}</span></td>
-                    <td className="px-4 py-3">
-                      <button type="button" onClick={() => toggleActive(u)} className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${u.active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
-                        {u.active ? 'نشط · Active' : 'معطّل · Disabled'}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 text-end">
-                      <button type="button" onClick={() => setDeletingUser(u)} className="text-red-600 hover:text-red-800 p-1" title="حذف · Delete">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <section className="user-section" aria-labelledby="user-directory-title">
+            <h2 id="user-directory-title" className="user-section-title user-directory-title">{labels.directory}</h2>
+            {loading ? <BrandLoading screen="users" compact /> : (
+              <div className="user-table-scroll" role="region" aria-labelledby="user-directory-title" tabIndex={0}>
+                <table className="user-table">
+                  <thead>
+                    <tr>
+                      <th className="px-4 py-3 text-start">{labels.colName}</th>
+                      <th className="px-4 py-3 text-start">{labels.colEmail}</th>
+                      <th className="px-4 py-3 text-start">{labels.colDept}</th>
+                      <th className="px-4 py-3 text-start">{labels.colRole}</th>
+                      <th className="px-4 py-3 text-start">{labels.colStatus}</th>
+                      <th className="px-4 py-3 text-end">{labels.colActions}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {users.length === 0 ? (
+                      <tr><td colSpan={6} className="user-muted px-4 py-6 text-center">{labels.empty}</td></tr>
+                    ) : users.map((u) => (
+                      <tr key={u.id}>
+                        <td className="px-4 py-3 font-semibold">{u.name}</td>
+                        <td className="user-muted px-4 py-3"><bdi dir="ltr">{u.email}</bdi></td>
+                        <td className="user-muted px-4 py-3">{u.department}</td>
+                        <td className="px-4 py-3"><span className="user-role">{roleLabel(u.role, lang)}</span></td>
+                        <td className="px-4 py-3">
+                          <button type="button" onClick={() => toggleActive(u)} className="user-status" data-active={u.active}>
+                            {u.active ? labels.active : labels.disabled}
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 text-end">
+                          <button type="button" onClick={() => setDeletingUser(u)} className="user-delete-action" aria-label={labels.delTitle}>
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+          <div className="user-imports grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <FinanceImportPanel />
+            <ProcurementImportPanel />
           </div>
-        </section>
+        </main>
         {deletingUser && <DeleteUserDialog user={deletingUser} onCancel={() => setDeletingUser(null)} onDelete={deleteUser} />}
       </div>
     </div>

@@ -1,4 +1,5 @@
 import Chart from 'chart.js/auto';
+import { formatGregorianDate, formatInteger, formatNumber } from '@/lib/formatters';
 import { financeTypeLabel } from '../model';
 import { printDashboard } from './printDashboard';
 import { reportEnglish } from './reportEnglish';
@@ -45,21 +46,21 @@ const sum = (a) => a.reduce((s, x) => s + (isFinite(x) ? x : 0), 0);
 const N = (s) => `<bdi dir="ltr" class="n">${s}</bdi>`;
 function full(v) {
   if (!isFinite(v)) return '—';
-  return N((v < 0 ? '−' : '') + Math.round(Math.abs(v)).toLocaleString('en-US'));
+  return N((v < 0 ? '−' : '') + formatInteger(Math.abs(v)));
 }
 function moneyTxt(v) {
   if (!isFinite(v)) return '—';
   const a = Math.abs(v),
     s = v < 0 ? '−' : '';
   if (a >= 1e6) return s + (a / 1e6).toFixed(2) + reportText(' مليون');
-  return s + Math.round(a).toLocaleString('en-US');
+  return s + formatInteger(a);
 }
 function money(v) {
   if (!isFinite(v)) return '—';
   const a = Math.abs(v),
     s = v < 0 ? '−' : '';
   if (a >= 1e6) return N(s + (a / 1e6).toFixed(2)) + reportText(' مليون ر.س');
-  return N(s + Math.round(a).toLocaleString('en-US')) + reportText(' ر.س');
+  return N(s + formatInteger(a)) + reportText(' ر.س');
 }
 function pct(v, d = 1) {
   return isFinite(v) ? N((v < 0 ? '−' : '') + (Math.abs(v) * 100).toFixed(d) + '%') : '—';
@@ -78,13 +79,13 @@ function fv(v, f) {
     case 'times':
       return N(v.toFixed(2)) + reportText(' مرة');
     case 'days':
-      return N(Math.round(v).toLocaleString('en-US')) + reportText(' يوم');
+      return N(formatInteger(v)) + reportText(' يوم');
     case 'months':
       return N(v.toFixed(1)) + reportText(' شهر');
     case 'weeks':
       return N(v.toFixed(1)) + reportText(' أسبوع');
     case 'count':
-      return N(Math.round(v).toLocaleString('en-US'));
+      return N(formatInteger(v));
     case 'sarhr':
       return N(v.toFixed(0)) + reportText(' ر.س/ساعة');
     case 'rate':
@@ -92,7 +93,7 @@ function fv(v, f) {
     case 'week':
       return reportText('الأسبوع ') + N(Math.round(v));
     default:
-      return N(v.toLocaleString('en-US', { maximumFractionDigits: 2 }));
+      return N(formatNumber(v, { maximumFractionDigits: 2 }));
   }
 }
 const ST_LABEL = { ok: 'سليم', warn: 'تحت المراقبة', bad: 'حرج', info: 'معلوماتي', na: 'غير متاح' };
@@ -1465,7 +1466,7 @@ const createReports = () => [
           formula: reportText('مجموع (المستخدم × التكلفة السنوية للبنك) ÷ إجمالي المستخدم'),
           what: reportText('متوسط ما تدفعه الشركة سنويًا على كل ريال مستخدم. أدخل التكلفة لكل بنك في جدول الحدود.'),
           m: isFinite(wc)
-            ? reportText`كل مليون ريال مستخدم يكلف نحو ${Math.round(wc * 1e6).toLocaleString('en-US')} ريال سنويًا؛ قارنها بهامش المشاريع.`
+            ? reportText`كل مليون ريال مستخدم يكلف نحو ${formatInteger(wc * 1e6)} ريال سنويًا؛ قارنها بهامش المشاريع.`
             : reportText('أدخل التكلفة السنوية لكل بنك لحساب هذا المؤشر.'),
         }),
         K({
@@ -1587,7 +1588,7 @@ const createReports = () => [
         months.push({
           y: d.getFullYear(),
           m: d.getMonth(),
-          label: d.toLocaleDateString(reportLanguage === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { month: 'short', year: '2-digit' }),
+          label: formatGregorianDate(d, reportLanguage, { month: 'short', year: '2-digit' }),
           v: 0,
         });
       }
@@ -2645,7 +2646,7 @@ function fmtIn(v) {
   if (v === '' || v === null || v === undefined) return '';
   const x = n(v);
   if (!isFinite(x)) return v;
-  return Math.abs(x) >= 1000 ? x.toLocaleString('en-US', { maximumFractionDigits: 2 }) : String(x);
+  return Math.abs(x) >= 1000 ? formatNumber(x, { maximumFractionDigits: 2 }) : String(x);
 }
 function tableInput(tb, rows) {
   const au = !!(tb.auto && LD);
@@ -2837,7 +2838,7 @@ function verdict(kpis, noWatch) {
     ${bads.length && !noWatch ? reportText`<div class="watch"><h4>المؤشرات الحرجة</h4><ul>${bads.map((b) => `<li>${b.name}: ${fv(b.v, b.f)}</li>`).join('')}</ul></div>` : ''}</div>`;
 }
 function sheetHead(title) {
-  const today = new Date().toLocaleDateString(reportLanguage === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+  const today = formatGregorianDate(new Date(), reportLanguage, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',

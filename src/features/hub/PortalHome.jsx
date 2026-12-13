@@ -1,17 +1,42 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, LogOut, Package, Users, Wallet } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Globe, LogOut, Package, Users, Wallet } from 'lucide-react';
 import { useCurrentUser } from '@/lib/auth/useCurrentUser';
 import { canManageUsers, roleLabel } from '@/lib/auth/rbac';
+import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
 
-const sections = [
-  { id: 'acc', href: '/accounts', title: 'الحسابات', description: 'النقد والالتزامات: الأرصدة والمديونيات والضمانات والمستخلصات', icon: Wallet },
-  { id: 'proc', href: '/procurement', title: 'المشتريات', description: 'متابعة المشتريات والتوريد والدفعات ومطالبات الدفع', icon: Package },
-];
+const HUB_COPY = {
+  ar: {
+    signOut: 'خروج',
+    langSwitch: 'EN',
+    langLabel: 'Switch to English',
+    greeting: (name) => (name ? `أهلاً، ${name}` : 'أهلاً بك'),
+    lead: 'اختر القسم الذي تريد الدخول إليه.',
+    sections: [
+      { id: 'acc', href: '/accounts', title: 'الحسابات', description: 'النقد والالتزامات: الأرصدة والمديونيات والضمانات والمستخلصات', icon: Wallet },
+      { id: 'proc', href: '/procurement', title: 'المشتريات', description: 'متابعة المشتريات والتوريد والدفعات ومطالبات الدفع', icon: Package },
+    ],
+    usersSection: { id: 'users', href: '/users', title: 'إدارة المستخدمين', description: 'إضافة الموظفين وتحديد صلاحيات الوصول (RBAC)', icon: Users },
+  },
+  en: {
+    
+    signOut: 'Sign Out',
+    langSwitch: 'عربي',
+    langLabel: 'التبديل إلى العربية',
+    greeting: (name) => (name ? `Welcome, ${name}` : 'Welcome'),
+    lead: 'Choose a module to open.',
+    sections: [
+      { id: 'acc', href: '/accounts', title: 'Finance & Accounts', description: 'Cash & obligations: balances, liabilities, guarantees, and invoices', icon: Wallet },
+      { id: 'proc', href: '/procurement', title: 'Procurement', description: 'Track purchase orders, shipments, payments, and claims', icon: Package },
+    ],
+    usersSection: { id: 'users', href: '/users', title: 'User Management', description: 'Add employees and manage RBAC permissions', icon: Users },
+  },
+};
 
-function SectionCard({ section }) {
+function SectionCard({ section, isRtl }) {
   const Icon = section.icon;
+  const ArrowIcon = isRtl ? ArrowLeft : ArrowRight;
   return (
     <Link className={`card ${section.id}`} href={section.href}>
       <span className="card-ic"><Icon aria-hidden="true" /></span>
@@ -19,47 +44,56 @@ function SectionCard({ section }) {
         <span className="card-t">{section.title}</span>
         <span className="card-d">{section.description}</span>
       </span>
-      <ArrowLeft className="card-go" aria-hidden="true" />
+      <ArrowIcon className="card-go" aria-hidden="true" />
     </Link>
   );
 }
 
 export default function PortalHome() {
   const authUser = useCurrentUser();
+  const { lang, dir, toggleLang } = usePortalLanguage();
+  const t = HUB_COPY[lang];
   const allSections = authUser && canManageUsers(authUser.role)
-    ? [...sections, { id: 'users', href: '/users', title: 'إدارة المستخدمين', description: 'إضافة الموظفين وتحديد صلاحيات الوصول (RBAC)', icon: Users }]
-    : sections;
+    ? [...t.sections, t.usersSection]
+    : t.sections;
 
   return (
-    <div className="hub-route min-h-dvh" dir="rtl" lang="ar">
+    <div className="hub-route hub-home min-h-dvh" dir={dir} lang={lang}>
       <div className="wrap">
         <header className="top">
           <div className="brand">
-            <img className="brand-logo" src="/brand/washnah.png" width="123" height="52" alt="وشنه Washnah" />
-            <span className="brand-t">بوابة الأنظمة</span>
+            <img className="brand-logo" src="/brand/Washnah_4K_6E2411.png" width="3840" height="982" alt="وشنه Washnah" />
+        
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            {authUser && (
-              <span style={{ fontSize: 12, color: '#475569', fontWeight: 600 }}>
-                {authUser.name} · {roleLabel(authUser.role, 'ar')}
-              </span>
-            )}
+          <div className="portal-actions">
             <button
               type="button"
-              onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, border: '1px solid #cbd5e1', background: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              className="portal-action"
+              onClick={toggleLang}
+              aria-label={t.langLabel}
             >
-              <LogOut size={14} /> خروج
+              <Globe size={16} aria-hidden="true" /> {t.langSwitch}
+            </button>
+            <button
+              type="button"
+              className="portal-action"
+              onClick={async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login'; }}
+            >
+              <LogOut size={16} aria-hidden="true" /> {t.signOut}
             </button>
           </div>
         </header>
-        <main>
-          <h1>{authUser?.name ? `أهلاً، ${authUser.name}` : 'أهلاً بك'}</h1>
-          <p className="lead">اختر القسم الذي تريد الدخول إليه.</p>
-          <div className="cards">
-            {allSections.map((section) => <SectionCard key={section.id} section={section} />)}
+        <main className="portal-body">
+          <div className="portal-intro">
+            <div>
+              <h1>{t.greeting(authUser?.name)}</h1>
+              <p className="lead" id="portal-instructions">{t.lead}</p>
+            </div>
+            {authUser && authUser.role !== 'viewer' && <span className="portal-role">{roleLabel(authUser.role, lang)}</span>}
           </div>
-          {authUser?.role === 'viewer' && <p className="note">لوحتا المالية والمشتريات متاحتان للعرض فقط.</p>}
+          <nav className="cards" aria-labelledby="portal-instructions">
+            {allSections.map((section) => <SectionCard key={section.id} section={section} isRtl={lang === 'ar'} />)}
+          </nav>
         </main>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { formatPercent } from '@/lib/formatters';
 import { deliveryMonths, derivePayments, derivePO, fmtDate, fmtSAR, poCur, priceSavings, projectStats, todayUTC, toSAR } from '../model';
 import { useProcT } from '../i18n';
 
@@ -6,7 +7,7 @@ const projectIcons = ['🏗️', '🏭', '💧', '🌊', '⚙️', '🔧'];
 const projectColors = ['accent', 'info', 'good', 'amber', 'critical', 'ink-2'];
 export const projectIcon = (index) => projectIcons[Math.max(0, index) % projectIcons.length];
 export const projectColor = (index) => `var(--${projectColors[Math.max(0, index) % projectColors.length]})`;
-export const percent = (number) => `${(Number.isFinite(number) ? number : 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+export const percent = (number) => formatPercent(number, 1);
 const shortMoney = (amount) => fmtSAR(amount).replace(/\.\d+$/, '');
 const money = (amount) => `${fmtSAR(amount)} SAR`;
 

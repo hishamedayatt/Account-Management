@@ -61,3 +61,7 @@ Import `washnah-portal` into Vercel with the Next.js preset and Node.js 24. Keep
 Take a PostgreSQL custom-format backup with `pg_dump --format=custom --file=portal.dump` using the standard PostgreSQL connection environment for the intended database. Protect the backup as client data. Rehearse restoration to a separate empty database with `pg_restore --exit-on-error --no-owner --no-acl --dbname=<recovery_database> portal.dump`. Check record counts, relationships and `prisma migrate status` against the recovery database. Before rollback, stop writes and preserve a fresh backup. Restore the pre-release backup into a separate database, validate it, and point the matching application version at that database. Reconcile any writes made since the backup before reopening access.
 
 After building both projects, run `node --env-file=../washnah-backend/.env --test tests/production.cjs` from the frontend. The test starts both services and uses an isolated schema and generated users. If the backend is checked out somewhere else, set `PORTAL_BACKEND_DIR` and adjust the env-file path.
+
+
+
+postgresql://washnah_admin:Yp4Ww6CAd75L7lfpF80zy8pLr438j3m0@dpg-dcbu7fflk1mc73fnelkg-a.oregon-postgres.render.com/washnah

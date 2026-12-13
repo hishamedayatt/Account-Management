@@ -52,6 +52,12 @@ export function createBrowserDatabase(key, seed, { canWrite = false, persist } =
 
   return {
     local: Boolean(key),
+    replaceSnapshot(next) {
+      if (JSON.stringify(read()) === JSON.stringify(next)) return;
+      if (key) localStorage.setItem(key, JSON.stringify(next));
+      else snapshot = next;
+      listeners.forEach(publish => publish());
+    },
     collection: (path) => ({
       doc: (id) => document(path, id),
       onSnapshot: (callback, onError) => subscribe((state) => callback({

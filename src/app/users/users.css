@@ -1,0 +1,206 @@
+.users-route {
+  align-items: start;
+}
+
+.users-route .wrap {
+  width: min(100%, 1140px);
+}
+
+.users-route .top h1 {
+  font-size: clamp(20px, 3.2vw, 28px);
+}
+
+.users-route .top .lead {
+  font-size: 13px;
+}
+
+.users-brand-icon {
+  display: grid;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--navy);
+  color: var(--navy-ink);
+}
+
+.users-route .portal-action {
+  text-decoration: none;
+}
+
+.user-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.user-section,
+.users-route .user-imports > section {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.users-route .user-imports > section {
+  box-shadow: none;
+}
+
+.user-form {
+  padding: clamp(14px, 3vw, 22px);
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+}
+
+.user-section-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.user-section-title svg {
+  color: var(--navy);
+}
+
+.users-route .user-input,
+.users-route .user-imports input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.users-route .user-input {
+  padding: 8px 12px;
+}
+
+.users-route .user-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.users-route .user-primary {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--navy-ink);
+}
+
+.users-route .user-primary:hover {
+  background: color-mix(in srgb, var(--navy) 90%, var(--navy-ink));
+}
+
+.users-route button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.user-directory-title {
+  padding: 15px 16px;
+}
+
+.user-table-scroll {
+  overflow-x: auto;
+  border-end-start-radius: 15px;
+  border-end-end-radius: 15px;
+}
+
+.user-table {
+  width: 100%;
+  min-width: 38rem;
+  font-size: 14px;
+  text-align: start;
+}
+
+.user-table thead {
+  background: var(--surface2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.user-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.user-table tbody tr:hover {
+  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+}
+
+.user-muted,
+.users-route .user-imports p {
+  color: var(--muted);
+}
+
+.users-route .user-imports h2 {
+  color: var(--ink);
+}
+
+.user-role,
+.users-route .user-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.user-role {
+  background: var(--surface2);
+  color: var(--muted);
+}
+
+.users-route .user-status,
+.users-route .user-delete-action,
+.user-delete-icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.users-route .user-status[data-active='true'] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.users-route .user-status,
+.users-route .user-delete-action {
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.users-route .user-delete-action {
+  display: inline-grid;
+  width: 36px;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.users-route :is(.user-status, .user-delete-action):hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.users-route .user-delete-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(26rem, calc(100% - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 18px 60px rgb(15 23 42 / 32%);
+}
+
+.users-route .user-delete-confirm {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.users-route .user-delete-confirm:hover {
+  background: color-mix(in srgb, var(--danger-soft) 90%, var(--danger));
+}

@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 import { downloadCsv, makeCsv } from '@/lib/download';
+import { formatMonthName } from '@/lib/formatters';
 import { daysBetween, derivePO, fmtDate, fmtSAR, paymentBuckets, todayUTC, toISODate } from '../model';
 import { DeliveryStatus, percent, projectColor } from './ProjectOverview';
 
@@ -57,7 +58,7 @@ export function PaymentSchedule({ orders, projects, project, supplierFilter, rat
   const multi = !project && ids.length > 1;
   const lookup = (id) => projects.find((item) => item.id === id);
   const colorOf = (id) => projectColor(projects.findIndex((item) => item.id === id));
-  const monthArabic = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { month: 'long', timeZone: 'UTC' }).format(today);
+  const monthArabic = formatMonthName(today, 'ar', 'UTC');
 
   function renderBucket(bucket, cumulative) {
     const open = expanded === bucket.key;

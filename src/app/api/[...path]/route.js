@@ -13,6 +13,8 @@ async function forward(request, { params }) {
     const value = request.headers.get(name);
     if (value !== null && request.body) headers.set(name, value);
   }
+  const ifNoneMatch = request.headers.get('if-none-match');
+  if (request.method === 'GET' && ifNoneMatch) headers.set('if-none-match', ifNoneMatch);
 
   try {
     const upstream = await backendRequest(`/api/${path.join('/')}${request.nextUrl.search}`, {
@@ -23,6 +25,8 @@ async function forward(request, { params }) {
     const responseHeaders = new Headers({ 'cache-control': 'no-store' });
     const contentType = upstream.headers.get('content-type');
     if (contentType) responseHeaders.set('content-type', contentType);
+    const etag = upstream.headers.get('etag');
+    if (etag) responseHeaders.set('etag', etag);
     for (const cookie of upstream.headers.getSetCookie()) responseHeaders.append('set-cookie', cookie);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {

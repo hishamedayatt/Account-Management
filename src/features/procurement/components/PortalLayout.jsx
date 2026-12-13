@@ -9,7 +9,7 @@ export const projectTabs = [
   ['payments', '💰 الدفعات والمطالبات · Payments'], ['shipments', '🚢 الشحنات · Shipments'],
 ];
 
-export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, lang, toggleLang }) {
+export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, toggleLang }) {
   const { dict, p } = useProcT();
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
@@ -40,7 +40,8 @@ export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom,
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link className="btn btn-sm" href="/accounts">{p('Finance', 'المالية')}</Link>
-          <span id="syncBadge" className={`pill ${ready ? 'amber' : 'muted'}`}><i className="dot" /><span>{ready ? (canWrite ? dict.localSaved : dict.readOnly) : dict.connecting}</span></span>
+          <Link className="btn btn-sm hub-back" href="/">{dict.backToHub}</Link>
+          {/* <span id="syncBadge" className={`pill ${ready ? 'amber' : 'muted'}`}><i className="dot" /><span>{ready ? (canWrite ? dict.localSaved : dict.readOnly) : dict.connecting}</span></span> */}
           <button className="btn btn-sm btn-accent" id="btnFollowups" title="Review suppliers due for the 15-day follow-up" type="button" onClick={() => show('follow-ups')}>📧 {dict.followUps} <span className="num">{supplierCount > 0 ? `(${supplierCount})` : ''}</span></button>
           <button className="btn btn-sm" id="btnReport" title="Weekly summary report to the project manager" type="button" onClick={() => show('report')}>📊 {dict.weeklyReport}</button>
           <button className="btn btn-sm font-semibold" id="btnLang" type="button" aria-label={dict.langSwitchLabel} onClick={toggleLang}>🌐 {dict.langSwitch}</button>
@@ -118,9 +119,4 @@ export function PortalFooter({ count }) {
     <span className="wsh-foot"><ProcurementLogo /><span>{dict.footerText}</span></span>
     <span>{dict.projectsCount(count)}</span>
   </footer>;
-}
-
-export function HubLink() {
-  const { lang, dict } = useProcT();
-  return <Link id="wsh-hub" href="/" dir={lang === 'ar' ? 'rtl' : 'ltr'}>{dict.backToHub}</Link>;
 }

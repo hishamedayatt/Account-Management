@@ -1,5 +1,6 @@
 import './globals.css';
 import { GlobalReadOnlyGuard } from '@/components/GlobalReadOnlyGuard';
+import { PortalLanguageProvider } from '@/lib/i18n/usePortalLanguage';
 
 export const metadata = {
   title: { default: 'بوابة وشنه', template: '%s | وشنه' },
@@ -15,8 +16,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body>
-        {children}
-        <GlobalReadOnlyGuard />
+        <PortalLanguageProvider>
+          {children}
+          <GlobalReadOnlyGuard />
+        </PortalLanguageProvider>
       </body>
     </html>
   );

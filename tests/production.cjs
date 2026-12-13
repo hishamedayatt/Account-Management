@@ -4,9 +4,26 @@ const { spawn, spawnSync } = require('node:child_process');
 const net = require('node:net');
 const { resolve } = require('node:path');
 const { test } = require('node:test');
+const sqlInjectionRegressions = require('./sql-injection-regressions.cjs');
 const frontendDir = resolve(__dirname, '..');
 const backendDir = resolve(process.env.PORTAL_BACKEND_DIR || resolve(frontendDir, '../washnah-backend'));
 const { createClient } = require(resolve(backendDir, 'src/lib/db/createClient.cjs'));
+
+async function changeTestSchema(db, schema, create) {
+  assert.match(schema, /^washnah_qa_[0-9a-f]{20}$/);
+  await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT set_config('washnah.qa_schema', ${schema}, true)`;
+    if (create) {
+      await tx.$executeRaw`DO $$ BEGIN
+        EXECUTE format('CREATE SCHEMA %I', current_setting('washnah.qa_schema'));
+      END $$`;
+    } else {
+      await tx.$executeRaw`DO $$ BEGIN
+        EXECUTE format('DROP SCHEMA %I CASCADE', current_setting('washnah.qa_schema'));
+      END $$`;
+    }
+  });
+}
 
 function command(module, args, extra = {}) {
   const result = spawnSync(process.execPath, [require.resolve(module, { paths: [backendDir] }), ...args], {
@@ -50,20 +67,21 @@ test('production portal permissions, initialization and concurrent saves', async
   process.env.DATABASE_URL = url.href;
   process.env.SESSION_SECRET = randomBytes(32).toString('hex');
   const db = createClient();
-  await db.$executeRawUnsafe('CREATE SCHEMA "' + schema + '"');
+  await changeTestSchema(db, schema, true);
   t.after(async () => {
-    try { await db.$executeRawUnsafe('DROP SCHEMA "' + schema + '" CASCADE'); }
+    try { await changeTestSchema(db, schema, false); }
     finally { await db.$disconnect(); }
   });
   const backend = await startServer(t, backendDir, '/api/auth/me', process.env);
   const frontendEnv = { ...process.env, BACKEND_URL: backend };
   delete frontendEnv.DATABASE_URL;
+  delete frontendEnv.MIGRATION_DATABASE_URL;
   delete frontendEnv.SESSION_SECRET;
   const base = await startServer(t, frontendDir, '/login', frontendEnv);
   const health = await fetch(base + '/api/health');
   assert.equal(health.status, 503);
   assert.deepEqual(await health.json(), { ok: false, database: 'unavailable' });
-  command('prisma/build/index.js', ['migrate', 'deploy']);
+  command('prisma/build/index.js', ['migrate', 'deploy'], { MIGRATION_DATABASE_URL: url.href });
   assert.equal((await fetch(base + '/api/health')).status, 200);
 
   const password = randomBytes(18).toString('hex');
@@ -134,11 +152,46 @@ test('production portal permissions, initialization and concurrent saves', async
   assert.equal(imported.meta.alerts.lead,7);
   await check('/api/accounts','POST',400,finance,{action:'seedIfEmpty',collections:{}});
   const financeChange = {action:'set',collection:'invoices',docId:'test',data:{amount:25}};
+  const beforeSave = await send('/api/accounts','GET',finance);
+  const financeTag = beforeSave.headers.get('etag');
+  assert.ok(financeTag);
+  await beforeSave.json();
+  const conditionalFinance = cookie => fetch(base+'/api/accounts', {
+    headers: { ...(cookie ? {cookie} : {}), 'If-None-Match':financeTag },
+  });
+  const cached = await conditionalFinance(finance);
+  assert.equal(cached.status,304);
+  assert.equal(cached.headers.get('etag'),financeTag);
+  assert.equal(await cached.text(),'');
+  assert.equal((await conditionalFinance(null)).status,401);
   await check('/api/accounts','POST',400,finance,{...financeChange,collection:'unknown'});
   await check('/api/accounts','POST',400,finance,{...financeChange,data:[{amount:25}]});
   await check('/api/accounts','POST',403,procurement,financeChange);
   await check('/api/accounts','POST',200,finance,financeChange);
+  const afterSave = await conditionalFinance(procurement);
+  assert.equal(afterSave.status,200);
+  assert.notEqual(afterSave.headers.get('etag'),financeTag);
+  assert.equal((await afterSave.json()).collections.invoices.test.amount,25);
   await check('/api/accounts','POST',403,viewer,{});
+  await t.test('all Finance collections support save, read, update and delete', async () => {
+    const collections = ['accounts', 'liabilities', 'guarantees', 'invoices', 'projects', 'tenders', 'regsnap', 'alertlog', 'meta'];
+    const docId = 'qa-finance-roundtrip';
+    for (const amount of [120, 135]) {
+      for (const collection of collections) {
+        await check('/api/accounts', 'POST', 200, finance, {
+          action: 'set', collection, docId, data: { id: docId, amount },
+        });
+      }
+      const snapshot = (await check('/api/accounts', 'GET', 200, procurement)).collections;
+      for (const collection of collections) assert.deepEqual(snapshot[collection][docId], { id: docId, amount });
+    }
+    for (const collection of collections) {
+      await check('/api/accounts', 'POST', 200, finance, { action: 'delete', collection, docId });
+    }
+    const afterDelete = (await check('/api/accounts', 'GET', 200, viewer)).collections;
+    for (const collection of collections) assert.equal(afterDelete[collection]?.[docId], undefined);
+    assert.equal(afterDelete.accounts.original.available, 100);
+  });
   await check('/api/procurement','PUT',403,viewer,{});
   const readOnlySnapshot = await check('/api/procurement','GET',200,finance);
   await check('/api/procurement','PUT',403,finance,readOnlySnapshot);
@@ -163,6 +216,8 @@ test('production portal permissions, initialization and concurrent saves', async
     send(i % 2 ? '/api/accounts' : '/api/procurement', 'GET', viewer)));
   assert.ok(burst.every(response => response.status === 200));
   const path='/api/procurement';
+  await check(path,'GET',401,null);
+  await check(path,'PUT',401,null,{});
   const initial=await check(path,'GET',200,procurement);
   const first={...initial,projects:[{id:'a',name:'First'}]};
   const second={...initial,projects:[{id:'b',name:'Second'}]};
@@ -185,7 +240,60 @@ test('production portal permissions, initialization and concurrent saves', async
   await check(path,'PUT',409,adminCookie,edit('Different'));
   assert.equal(mergeChanges(saved,edit('Different'),await check(path,'GET',200,adminCookie)),null);
   await check(path,'PUT',428,adminCookie,{projects:[],orders:[],shipments:[]});
+  const procurementImport = '/api/admin/procurement-import';
+  const procurementBackup = {
+    projects:[{id:'import-project',name:'Import Project'}],
+    purchaseOrders:[{id:'import-order',projectId:'import-project',poNumber:'PO-100',totalValue:1000,p1Amount:250}],
+    shipments:[{id:'import-shipment',projectId:'import-project',poId:'import-order',shipmentNo:'S-100'}],
+    settings:{fx:{SAR:1,USD:3.8}},
+  };
+  await check(procurementImport,'POST',401,null,procurementBackup);
+  await check(procurementImport,'POST',403,procurement,procurementBackup);
+  await check(procurementImport,'POST',403,viewer,procurementBackup);
+  await check(procurementImport,'POST',400,adminCookie,{...procurementBackup,settings:{fx:{USD:-1}}});
+  await check(procurementImport,'POST',400,adminCookie,{...procurementBackup,purchaseOrders:[{id:'bad-order'}]});
+  const beforeImport = await check(path,'GET',200,viewer);
+  const [importedProc, racingSave] = await Promise.all([
+    send(procurementImport,'POST',adminCookie,procurementBackup),
+    send(path,'PUT',procurement,beforeImport),
+  ]);
+  assert.equal(importedProc.status,200);
+  assert.equal((await importedProc.json()).added,3);
+  assert.ok([200,409].includes(racingSave.status));
+  const loadedProc = await check(path,'GET',200,viewer);
+  assert.equal(loadedProc.revision,beforeImport.revision + (racingSave.status===200 ? 2 : 1));
+  assert.equal(loadedProc.projects.find(({id})=>id==='import-project').name,'Import Project');
+  assert.equal(loadedProc.orders.find(({id})=>id==='import-order').p1Amount,250);
+  assert.equal(loadedProc.shipments.find(({id})=>id==='import-shipment').poId,'import-order');
+  assert.equal(loadedProc.rates.USD,3.8);
+  assert.deepEqual((await check(procurementImport,'POST',200,adminCookie,procurementBackup)).skipped,3);
+  await t.test('Procurement saves new and edited shipments with purchase order links', async () => {
+    const snapshot = await check(path, 'GET', 200, procurement);
+    const newShipment = { id: 'qa-shipment', projectId: 'import-project', poId: 'import-order', shipmentNo: 'S-200', siteStatus: 'In Transit' };
+    const updatedShipments = snapshot.shipments.map(shipment => ({ ...shipment, siteStatus: 'Delivered' }));
+    await check(path, 'PUT', 200, procurement, { ...snapshot, shipments: [...updatedShipments, newShipment] });
+    const saved = await check(path, 'GET', 200, viewer);
+    assert.equal(saved.revision, snapshot.revision + 1);
+    assert.deepEqual(saved.projects, snapshot.projects);
+    assert.deepEqual(saved.orders, snapshot.orders);
+    assert.equal(saved.shipments.find(shipment => shipment.id === 'import-shipment').siteStatus, 'Delivered');
+    const { poNumber, ...created } = saved.shipments.find(shipment => shipment.id === newShipment.id);
+    assert.equal(poNumber, '');
+    assert.deepEqual(created, newShipment);
+  });
+  const beforeEdits = await check(path,'GET',200,procurement);
+  await check(path,'PUT',200,procurement,{
+    ...beforeEdits,
+    orders:beforeEdits.orders.map(order=>({...order,p1Paid:'Paid'})),
+    shipments:[],
+    rates:{SAR:1,USD:3.75},
+  });
+  const afterEdits = await check(path,'GET',200,viewer);
+  assert.equal(afterEdits.orders.find(({id})=>id==='import-order').p1Paid,'Paid');
+  assert.equal(afterEdits.shipments.length,0);
+  assert.equal(afterEdits.rates.USD,3.75);
   await check('/api/accounts','POST',200,adminCookie,{action:'delete',collection:'invoices',docId:'test'});
   await check('/api/users','GET',200,adminCookie);
   await check('/api/auth/logout','POST',200,viewer);
+  await sqlInjectionRegressions(t, { base, backend, db, schema, check, send, adminCookie, procurement, viewer, password });
 });
