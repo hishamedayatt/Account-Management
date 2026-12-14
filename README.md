@@ -64,4 +64,3 @@ After building both projects, run `node --env-file=../washnah-backend/.env --tes
 
 
 
-postgresql://washnah_admin:Yp4Ww6CAd75L7lfpF80zy8pLr438j3m0@dpg-dcbu7fflk1mc73fnelkg-a.oregon-postgres.render.com/washnah
