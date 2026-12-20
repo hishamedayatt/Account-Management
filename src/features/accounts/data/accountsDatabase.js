@@ -1,3 +1,4 @@
+import { validateFinanceRecord } from '@/lib/financeRules';
 import { createBrowserDatabase } from '@/lib/browserDatabase';
 
 export async function getAccountsDatabase(canWrite, signal) {
@@ -10,6 +11,9 @@ export async function getAccountsDatabase(canWrite, signal) {
   let writeVersion = 0;
 
   async function persist(action) {
+    if (action.action === 'set') {
+      action = { ...action, data: validateFinanceRecord(action.collection, action.docId, action.data) };
+    }
     pendingWrites++;
     writeVersion++;
     try {

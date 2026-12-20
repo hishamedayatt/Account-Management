@@ -1,7 +1,8 @@
+import { bankKey, deptNeeded, isFinancing, normalizeNumericText, nonnegativeMoney, positiveMoney, percentage } from '@/lib/financeRules';
 import * as XLSX from 'xlsx';
 import { formatDecimal } from '@/lib/formatters';
 
-const money = (e) => formatDecimal(Number(e) || 0),
+const money = (e) => formatDecimal(num(e)),
   compact = (e, t) => {
     const s = Math.abs(e);
     return s >= 1e6
@@ -11,7 +12,8 @@ const money = (e) => formatDecimal(Number(e) || 0),
         : money(e);
   },
   num = (e) => {
-    const t = parseFloat(String(e != null ? e : '').replace(/,/g, ''));
+    if (typeof e === 'number') return Number.isFinite(e) ? e : 0;
+    const t = parseFloat(normalizeNumericText(e ?? '').replaceAll(',', ''));
     return isFinite(t) ? t : 0;
   },
   todayMidnight = () => {
@@ -114,15 +116,6 @@ function gStatus(e) {
 }
 
 const G_ACTIVE = ['active', 'near', 'critical'],
-  isFinancing = (e) => /تمويل|حوالة|تورق/.test(e || ''),
-  BANK_KEYS = [
-    ['snb', /^snb\b|الأهل[يى]|ahli|ncb/i],
-    ['bsf', /^franci|الفرنس[يى]|fransi/i],
-    ['bilad', /^bilad|البلاد/i],
-    ['enbd', /emirat|الإمارات/i],
-    ['qatar', /qatar|قطر/i],
-    ['riyad', /^riyad|الرياض/i],
-  ],
   BANK_NAMES = {
     snb: {
       ar: 'البنك الأهلي السعودي',
@@ -148,11 +141,6 @@ const G_ACTIVE = ['active', 'near', 'critical'],
       ar: 'بنك الرياض',
       en: 'Riyad Bank',
     },
-  },
-  bankKey = (e) => {
-    const t = String(e || '').trim(),
-      s = BANK_KEYS.find(([, o]) => o.test(t));
-    return s ? s[0] : 'x:' + t;
   },
   bankLabel = (e, t, s) => (BANK_NAMES[e] ? BANK_NAMES[e][t] : s || e.slice(2));
 
@@ -229,9 +217,9 @@ function guaranteesFromCSV(e) {
         type: String(a[r.type] || '').trim(),
         number: String(a[r.number] || '').trim(),
         bank: String(a[r.bank] || '').trim(),
-        amount: num(a[r.amount]),
-        marginPct: num(a[r.marginPct]),
-        marginAmount: num(a[r.marginAmount]),
+        amount: positiveMoney.safeParse(a[r.amount]).data ?? NaN,
+        marginPct: percentage.safeParse(a[r.marginPct]).data ?? NaN,
+        marginAmount: nonnegativeMoney.safeParse(a[r.marginAmount]).data ?? NaN,
         issueDate: c(a[r.issueDate]),
         expiryDate: c(a[r.expiryDate]),
         cancelDate: c(a[r.cancelDate]),
@@ -602,7 +590,7 @@ function parseInvoicesWorkbook(e) {
         paymentOrderNo: h ? cellText(b[5]) : '',
         period: h ? cellText(b[7]) : '',
         mostakhlasNo: cellText(T),
-        amount: num($),
+        amount: positiveMoney.safeParse($).data ?? NaN,
         status: cellText(b[10]),
         stage: cellText(b[11]),
         expectedDate: L.iso || '',
@@ -832,10 +820,6 @@ function deptName(k, l) {
       : 'غير مصنف';
 }
 
-function deptNeeded(t) {
-  return !isFinancing(t) && !/اعتماد/.test(t || '');
-}
-
 function suggestDept(s) {
   s = String(s || '');
   if (!s.trim()) return '';
@@ -911,9 +895,7 @@ function parseTenderBook(XL, buf) {
         rows = [],
         nv = (x) => {
           if (typeof x === 'number') return x;
-          const s = String(x == null ? '' : x)
-            .replace(/,/g, '')
-            .trim();
+          const s = normalizeNumericText(x ?? '').replaceAll(',', '');
           return /^\d+(\.\d+)?$/.test(s) ? +s : null;
         };
       for (let r = i + 1; r < A.length; r++) {
@@ -938,13 +920,13 @@ function parseTenderBook(XL, buf) {
         const st = String(g(c.status) || '').trim(),
           no = String(g(c.notes) || '').trim(),
           bv = g(c.bond),
-          bn = nv(bv);
+          bn = bv == null || bv === '' ? null : nonnegativeMoney.safeParse(bv).data;
         rows.push({
           no: nv(g(c.no)) || rows.length + 1,
           name,
           owner: String(g(c.owner) || '').trim(),
           ref: String(g(c.ref) || g(c.tno) || '').trim(),
-          value: nv(g(c.value)) || 0,
+          value: nonnegativeMoney.safeParse(g(c.value)).data ?? NaN,
           bond: bn != null ? bn : String(bv == null ? '' : bv).trim(),
           bank: String(g(c.bank) || '').trim(),
           deadline,
@@ -1090,9 +1072,10 @@ const RC_FIELDS = [
     'manualStatus',
     'cancelDate',
   ],
-  copyReg = (e, t) => {
+  copyReg = (e, t, existingDept) => {
     const s = {
       id: t,
+      dept: e.dept || existingDept || '',
     };
     return (
       REC_FIELDS_COPY.forEach((o) => {

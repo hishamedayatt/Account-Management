@@ -78,12 +78,14 @@ import {
   Tag,
   Timer,
   Trash2,
+  TrendingUp,
   TriangleAlert,
   Type,
   Undo2,
   Unlink,
   Upload,
   Wallet,
+  X,
 } from 'lucide-react';
 
 const icons = {
@@ -166,12 +168,14 @@ const icons = {
   Tag,
   Timer,
   Trash2,
+  TrendingUp,
   TriangleAlert,
   Type,
   Undo2,
   Unlink,
   Upload,
   Wallet,
+  X,
 };
 
 export function Icon({ name, size = 18, className = '', strokeWidth = 2 }) {

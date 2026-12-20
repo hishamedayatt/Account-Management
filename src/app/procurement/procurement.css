@@ -73,6 +73,7 @@ html[data-theme='dark'] .procurement-route {
   box-sizing: border-box;
 }
 .procurement-route {
+  container: procurement / inline-size;
   background: var(--paper);
   color: var(--ink);
   font-family: 'IBM Plex Sans', Arial, sans-serif;
@@ -304,7 +305,7 @@ html[data-theme='dark'] .procurement-route .btn:hover {
   box-shadow: var(--shadow);
   max-width: 640px;
   width: 100%;
-  max-height: 88vh;
+  max-height: 92%;
   overflow-y: auto;
 }
 .procurement-route [hidden] {
@@ -638,6 +639,7 @@ html[data-theme='dark'] .procurement-route .btn:hover {
 }
 .procurement-route .inst-grid {
   display: grid;
+  min-width: 600px;
   grid-template-columns: 24px 1fr 1fr 110px 70px 1fr;
   gap: 8px;
   align-items: center;
@@ -887,7 +889,7 @@ html[data-theme='dark'] .procurement-route .ptable {
 /* ---------- project indicators ---------- */
 .procurement-route .ind-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 14px;
 }
 .procurement-route .ind-card {
@@ -1155,7 +1157,7 @@ html[data-theme='dark'] .procurement-route .ptable {
 }
 .procurement-route .cs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 14px;
 }
 .procurement-route .cs-card {
@@ -1340,7 +1342,7 @@ html[data-theme='dark'] .procurement-route .ptable {
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
-  max-width: 300px;
+  max-width: min(100%, 300px);
 }
 .procurement-route .supsel.on {
   border-color: var(--accent);
@@ -1435,7 +1437,7 @@ html[data-theme='dark'] .procurement-route .ptable {
 /* remaining payments by due month */
 .procurement-route .pm-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);
@@ -1518,10 +1520,10 @@ html[data-theme='dark'] .procurement-route .ptable {
   max-height: 420px;
   overflow: auto;
 }
-@media (max-width: 760px) {
+@container procurement (max-width: 760px) {
   .procurement-route .phead,
   .procurement-route .prow {
-    grid-template-columns: minmax(120px, 1.3fr) 44px minmax(100px, 1fr) 20px;
+    grid-template-columns: minmax(120px, 1.3fr) 44px minmax(140px, 1fr) 20px;
   }
   .procurement-route .phead .pc-cum,
   .procurement-route .phead .pc-bar,
@@ -1595,12 +1597,83 @@ html[data-theme='dark'] .procurement-route .ptable {
   font-weight: 600;
   margin-top: 4px;
 }
+.procurement-route dialog[open]:has(> .rp-grid) {
+  display: flex;
+  flex-direction: column;
+}
+.procurement-route dialog:has(> .rp-grid) > header {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  background: var(--surface);
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-block: 12px;
+}
+.procurement-route dialog:has(> .rp-grid) > header .btn {
+  min-height: 36px;
+}
+.procurement-route .rp-help {
+  padding: 12px 20px 0;
+}
 .procurement-route .rp-grid {
   display: grid;
-  grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+  grid-template-columns: clamp(260px, 26%, 340px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 180px;
   gap: 16px;
 }
-.procurement-route .rp-grid > * {
+.procurement-route .rp-panel {
+  display: grid;
+  grid-template-rows: 34px minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+  min-width: 0;
+}
+.procurement-route .rp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.procurement-route .rp-toolbar h3 {
+  font-size: 16px;
+}
+.procurement-route .rp-toolbar span {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.procurement-route #rpProjects {
+  overflow-y: auto;
+  padding: 2px;
+}
+.procurement-route .rp-project-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+.procurement-route .rp-project-title .pill {
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+.procurement-route .rp-actions {
+  flex: none;
+  padding-block: 12px;
+}
+.procurement-route .rp-actions > .flex {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+.procurement-route .rp-drafts {
+  flex: none;
+  max-height: 20vh;
+  overflow-y: auto;
+}
+.procurement-route .rp-preview {
+  container: report / inline-size;
   min-width: 0;
 }
 .procurement-route .brand-logo {
@@ -1613,6 +1686,7 @@ html[data-theme='dark'] .procurement-route .ptable {
 .procurement-route .brand-logo img {
   height: 52px;
   width: auto;
+  object-fit: contain;
   display: block;
 }
 @media (max-width: 640px) {
@@ -1639,9 +1713,25 @@ html[data-theme='dark'] .procurement-route .ptable {
   width: 100%;
   padding: 20px;
 }
-@media (max-width: 900px) {
+@container procurement (max-width: 900px) {
+  .procurement-route dialog[open]:has(> .rp-grid) {
+    display: block;
+  }
   .procurement-route .rp-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .procurement-route #rpProjects {
+    max-height: 220px;
+  }
+  .procurement-route .rp-preview {
+    max-height: none;
+  }
+  .procurement-route .rp-actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+    z-index: 6;
   }
 }
 .procurement-route .rp-proj {
@@ -1657,6 +1747,8 @@ html[data-theme='dark'] .procurement-route .ptable {
 }
 .procurement-route .rp-proj .rp-name {
   font-family: inherit;
+  text-align: start;
+  font-weight: 600;
 }
 .procurement-route .rp-proj input[type='text'] {
   width: 100%;
@@ -1673,9 +1765,75 @@ html[data-theme='dark'] .procurement-route .ptable {
   border-radius: 10px;
   background: #fff;
   color: #1d2430;
-  max-height: 62vh;
   overflow: auto;
   padding: 0;
+}
+.procurement-route .rp-document {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding: 20px;
+}
+.procurement-route .rp-document th {
+  position: static;
+  background: #efeae0;
+  color: #374151;
+  text-transform: none;
+  letter-spacing: normal;
+  vertical-align: middle;
+}
+.procurement-route .rp-document tbody tr:hover {
+  background: transparent;
+}
+.procurement-route .rp-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid #ded7c8;
+  background: #ded7c8;
+  margin-top: 14px;
+}
+.procurement-route .rp-summary > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  padding: 10px;
+  background: white;
+}
+.procurement-route .rp-amount {
+  container-type: inline-size;
+  margin-top: 3px;
+  white-space: nowrap;
+  font-weight: bold;
+}
+.procurement-route .rp-table {
+  overflow-x: auto;
+}
+.procurement-route .rp-table table {
+  min-width: 560px;
+}
+.procurement-route .rp-table .rp-orders {
+  table-layout: fixed;
+  min-width: 1050px;
+}
+.procurement-route .rp-orders :is(th, td) {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+@container report (max-width: 725px) {
+  .procurement-route .rp-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .procurement-route .rp-document {
+    padding: 12px;
+  }
+}
+@container report (max-width: 400px) {
+  .procurement-route .rp-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .procurement-route .rp-document img {
+    max-width: 100%;
+  }
 }
 .procurement-route .modal.wide {
   max-width: 1100px;
@@ -2245,7 +2403,7 @@ html[data-theme='dark'] .procurement-route .ptable {
 }
 .procurement-route #kpiStrip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .procurement-route.home #poPage,
 .procurement-route.home #shipPage,
@@ -2304,7 +2462,7 @@ html[data-theme='dark'] .procurement-route .ptable {
 }
 .procurement-route .ptiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
   gap: 18px;
 }
 .procurement-route .ptile {
@@ -2342,20 +2500,19 @@ html[data-theme='dark'] .procurement-route .ptable {
   height: 6px;
   background: var(--pc);
 }
-.procurement-route .pt-top {
+.procurement-route .pt-head {
   display: flex;
-  align-items: center;
-  gap: 14px;
+  justify-content: flex-end;
 }
 .procurement-route .pt-ico {
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   flex: none;
-  border-radius: 16px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
+  font-size: 24px;
   background: color-mix(in srgb, var(--pc) 16%, var(--surface));
 }
 .procurement-route .pt-name {
@@ -2396,11 +2553,51 @@ html[data-theme='dark'] .procurement-route .ptable {
   height: 100%;
   border-radius: 999px;
 }
+.procurement-route .pt-desc {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.procurement-route .pt-div {
+  height: 1px;
+  background: var(--line);
+  margin: 2px 0;
+}
+.procurement-route .pt-stats {
+  display: flex;
+  gap: 16px;
+}
+.procurement-route .pt-stat {
+  flex: 1;
+  text-align: center;
+}
+.procurement-route .pt-stat b {
+  display: block;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+.procurement-route .pt-stat span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  margin-top: 3px;
+  font-weight: 600;
+}
+.procurement-route .pt-cta {
+  margin: auto -22px -18px;
+  padding: 13px 22px;
+  background: var(--pc);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14.5px;
+  text-align: center;
+}
 .procurement-route .pt-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: auto;
 }
 .procurement-route .pt-chip {
   font-size: 12.5px;
@@ -2899,10 +3096,94 @@ html[data-theme='dark'] .procurement-route {
 }
 
 .procurement-route .procurement-dialog.modal {
-  width: calc(100% - 40px);
+  width: calc(100% - 24px);
   margin: auto;
   padding: 0;
   color: var(--ink);
+}
+
+/* Use the space left after the user's zoom setting is applied. */
+.procurement-route :is(#monthlyBody, #payMonthlyBody) {
+  overflow-x: auto;
+}
+.procurement-route :is(.mhead, .mrow) {
+  min-width: 600px;
+}
+.procurement-route :is(.phead, .prow) {
+  min-width: 400px;
+}
+.procurement-route :is(#kpiStrip > div, .pm-tile) {
+  container-type: inline-size;
+}
+.procurement-route :is(#kpiStrip > div, .pm-tile) > .num {
+  /* IBM Plex Mono characters occupy 0.6em each, including the currency. */
+  font-size: min(19px, calc(160cqi / var(--chars)));
+  white-space: nowrap;
+  direction: ltr;
+}
+.procurement-route :is(.ship-bar, .claims-bar, .procurement-dialog) :is(input, select, textarea),
+.procurement-route :is(.db-sw, #searchBox, .ship-bar .grp) {
+  min-width: 0;
+  max-width: 100%;
+}
+.procurement-route .ship-bar .seg {
+  flex-wrap: wrap;
+}
+.procurement-route :is(.pt-name, .ind-title, .db-title, .procurement-dialog) {
+  overflow-wrap: anywhere;
+}
+.procurement-route .procurement-dialog .btn {
+  white-space: normal;
+}
+@container procurement (max-width: 940px) {
+  .procurement-route #kpiStrip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .procurement-route .more-wrap {
+    margin-inline-start: auto;
+  }
+}
+@container procurement (max-width: 600px) {
+  .procurement-route .rp-help {
+    padding-inline: 12px;
+  }
+  .procurement-route #appRoot > main,
+  .procurement-route #appRoot > header > div {
+    padding-inline: 12px;
+  }
+  .procurement-route :is(.db-top, .ind-head, .wsh-home-logo, .procurement-dialog header, .procurement-dialog form > .flex) {
+    flex-wrap: wrap;
+  }
+  .procurement-route .db-sw {
+    width: 100%;
+  }
+  .procurement-route .more-pop {
+    min-width: min(240px, 100cqi - 24px);
+  }
+  .procurement-route .procurement-dialog .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .procurement-route .procurement-dialog .col-span-2 {
+    grid-column: 1 / -1;
+  }
+  .procurement-route .procurement-dialog .p-5 {
+    padding: 12px;
+  }
+}
+@container procurement (max-width: 440px) {
+  .procurement-route #appRoot > header h1 {
+    font-size: 20px;
+    line-height: 1.25;
+  }
+  .procurement-route #appRoot > header .brand-logo {
+    padding: 4px;
+  }
+  .procurement-route .ship-bar .seg button {
+    padding-inline: 7px;
+  }
+  .procurement-route #kpiStrip {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .procurement-route .procurement-dialog::backdrop {

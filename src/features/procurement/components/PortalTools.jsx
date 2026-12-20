@@ -124,7 +124,7 @@ function BulkFollowUps({ orders, projects, close, recordContact, saveEmail }) {
     <div className="flex flex-col gap-3 p-5">
       <p className="text-[12.5px]" style={muted}>Every open PO not contacted for 15+ days is due. Prepare one bilingual email per supplier, then record the date after sending it from your mail app.</p>
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-[240px] flex-1"><Input label="CC (optional) · نسخة إلى" placeholder="procurement@yourcompany.com, pm@…" value={cc} onChange={(event) => setCc(event.target.value)} /></div>
+        <div className="min-w-0 flex-[1_1_240px]"><Input label="CC (optional) · نسخة إلى" placeholder="procurement@yourcompany.com, pm@…" value={cc} onChange={(event) => setCc(event.target.value)} /></div>
         <div className="pb-2 text-[12.5px]" style={muted}>{orders.length} open purchase orders</div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

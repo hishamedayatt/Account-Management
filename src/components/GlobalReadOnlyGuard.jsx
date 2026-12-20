@@ -1,19 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { ReadOnlyModal } from './ReadOnlyModal';
+import { useEffect, useRef } from 'react';
 import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
+import { useToast } from './Toast';
 
 export function GlobalReadOnlyGuard() {
-  const [open, setOpen] = useState(false);
   const { lang } = usePortalLanguage();
+  const toast = useToast();
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
   useEffect(() => {
-    const showPopup = () => {
-      setOpen(true);
+    const showToast = () => {
+      toast.info(
+        langRef.current === 'ar'
+          ? 'صلاحية عرض فقط — تتيح هذه اللوحة عرض السجلات والتقارير وتصديرها فقط.'
+          : 'Read-Only Access — You can view records and export reports. Changes are disabled.',
+      );
     };
 
-    const onCustom = () => showPopup();
+    const onCustom = () => showToast();
     window.addEventListener('washnah:readonly', onCustom);
 
     // 2. Block form submissions across the whole system for viewer role
@@ -22,7 +28,7 @@ export function GlobalReadOnlyGuard() {
       if (window.location.pathname === '/login') return;
       event.preventDefault();
       event.stopPropagation();
-      showPopup();
+      showToast();
     };
     document.addEventListener('submit', onSubmitCapture, true);
 
@@ -36,7 +42,7 @@ export function GlobalReadOnlyGuard() {
 
       const response = await originalFetch(input, init);
       if (response.status === 403 && isWrite && !isAuthRoute) {
-        showPopup();
+        showToast();
       }
       return response;
     };
@@ -46,7 +52,7 @@ export function GlobalReadOnlyGuard() {
       document.removeEventListener('submit', onSubmitCapture, true);
       window.fetch = originalFetch;
     };
-  }, []);
+  }, [toast]);
 
-  return <ReadOnlyModal open={open} onClose={() => setOpen(false)} lang={lang} />;
+  return null;
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useEffect, useLang, useMemo, useRef, useState, useT } from '../translations';
 import {
   BankLogo,
@@ -829,6 +830,7 @@ function TendersPanel({
   initF,
   initOp,
 }) {
+  const canWrite = useDashboardWriteAccess();
   const l = useLang(),
     L = l === 'en',
     h = React.createElement,
@@ -876,6 +878,7 @@ function TendersPanel({
         ));
     },
     link = (t, gid) => {
+      if (!canWrite) return;
       const g = G0.find((x) => x.id === gid);
       run(
         async () => {
@@ -945,6 +948,7 @@ function TendersPanel({
       (setF(k), setSg(''), setOp(null));
     },
     onFile = (file) => {
+      if (!canWrite) return;
       file.arrayBuffer().then((buf) => {
         let r = null;
         try {
@@ -1073,13 +1077,14 @@ function TendersPanel({
                         <Icon name={'ShieldCheck'} size={15} />
                         {L ? 'Open in register' : 'فتح في سجل الضمانات'}
                       </Button>
-                      <Button variant={'ghost'} onClick={() => link(t, '')}>
+                      <Button variant="ghost" disabled={!canWrite} onClick={() => link(t, '')}>
                         <Icon name={'Unlink'} size={15} />
                         {L ? 'Unlink' : 'إلغاء الربط'}
                       </Button>
                       {x.rec && (
                         <Button
                           variant={t.recoverAt ? 'ghost' : 'primary'}
+                          disabled={!canWrite}
                           onClick={() =>
                             run(
                               () =>
@@ -1133,6 +1138,7 @@ function TendersPanel({
                     </div>
                     <TnLinkSelect
                       value={''}
+                      disabled={!canWrite}
                       onChange={(v) => v && link(t, v)}
                       list={tnBidList(G0, T0, t.id, num(t.bond), t.bank ? bankKey(t.bank) : '')}
                       amt={num(t.bond)}
@@ -1219,6 +1225,7 @@ function TendersPanel({
           <input
             ref={fileRef}
             type={'file'}
+            disabled={!canWrite}
             accept={'.xlsx,.xls'}
             className={'hidden'}
             onChange={(v) => {
@@ -1239,6 +1246,7 @@ function TendersPanel({
           </Button>
           <Button
             variant={'outline'}
+            disabled={!canWrite}
             onClick={() => fileRef.current && fileRef.current.click()}
             title={
               L ? "Upload the department's tenders report (.xlsx)" : 'ارفع تقرير منافسات الإدارة (xlsx)'
@@ -1601,6 +1609,10 @@ function GuaranteesSection(p) {
             {L ? 'Tenders' : 'المنافسات'} <span className={'tn-cnt'}>{tenders.length}</span>
           </button>
         </div>
+        <Button variant="outline" className="wsh-noprint" onClick={() => p.goTab('facilities')}>
+          <Icon name="Landmark" size={16} />
+          {L ? 'Facilities report' : 'تقرير التسهيلات'}
+        </Button>
       </div>
       {R.length > 0 && (
         <div className={'tn-alert'} role={'status'}>
@@ -1722,6 +1734,7 @@ function GuaranteesRegister({
   tLinks: tLk,
   onOpenT: oT,
 }) {
+  const canWrite = useDashboardWriteAccess();
   const cfG = useColFilters('guar', DIMS_GUAR),
     d = useT(),
     b = useLang(),
@@ -1762,7 +1775,7 @@ function GuaranteesRegister({
       }
     }, [drf]),
     R = useBankSummary(e, s, o, r),
-    H = useInline((v) => i.saveGuarantee(v), ['amount', 'marginAmount', 'marginPct']),
+    H = useInline(i.saveGuarantee, 'guarantees'),
     P = e.filter((v) => !isFinancing(v.type)).filter((v) => G_ACTIVE.includes(gStatus(v))),
     M = (v, z = 'amount') => v.reduce((K, X) => K + num(X[z]), 0),
     F = P.filter((v) => daysUntil(v.expiryDate) <= 30),
@@ -1867,7 +1880,7 @@ function GuaranteesRegister({
             <Icon name={'SlidersHorizontal'} size={15} />
             {d('editCaps')}
           </Button>
-          {a && (
+          {canWrite && a && (
             <React.Fragment>
               <input
                 ref={h}
@@ -2340,9 +2353,10 @@ function GuaranteesRegister({
                 <li key={v.id}>
                   <button
                     type={'button'}
+                    disabled={!canWrite}
                     onClick={() => T(v)}
                     className={
-                      'w-full text-start px-4 py-2.5 flex items-center gap-3 hover:bg-surface2/60'
+                      'w-full text-start px-4 py-2.5 flex items-center gap-3 enabled:hover:bg-surface2/60 disabled:cursor-default'
                     }
                   >
                     <StatusPill status={gStatus(v)} />
@@ -2369,7 +2383,7 @@ function GuaranteesRegister({
         </div>
       </div>
       <Modal
-        open={!!$}
+        open={canWrite && !!$}
         onClose={() => T(null)}
         title={$ && $.id ? d('gEditT') : d('gAddT')}
         width={'max-w-2xl'}
@@ -2388,6 +2402,7 @@ function GuaranteesRegister({
         {L && (
           <CapsForm
             rows={R.rows}
+            duplicateLimits={i.duplicateLimits}
             onCancel={() => _(!1)}
             onSave={(v) => {
               (_(!1), u(() => i.saveCaps(v), d('capsSaved')));
@@ -2488,7 +2503,7 @@ function RegisterRecon({
       C.kind === 'changed'
         ? {
             op: 'set',
-            row: copyReg(C.r, C.d.id),
+            row: copyReg(C.r, C.d.id, C.d.dept),
           }
         : {
             op: 'set',

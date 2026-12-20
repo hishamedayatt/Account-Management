@@ -9,12 +9,20 @@ const messages = {
   passwordSize: ['Use a password of at most 72 bytes.', 'يجب ألا تتجاوز كلمة المرور 72 بايت.'],
   number: ['Enter a valid number.', 'أدخل رقماً صحيحاً.'],
   positive: ['Enter a number greater than zero.', 'أدخل رقماً أكبر من صفر.'],
+  nonnegative: ['Enter zero or a positive amount.', 'أدخل صفراً أو مبلغاً موجباً.'],
+  percentage: ['Enter a percentage from 0 to 100.', 'أدخل نسبة من 0 إلى 100.'],
+  dateOrder: ['This date cannot be earlier than the start or issue date.', 'لا يمكن أن يسبق هذا التاريخ تاريخ البدء أو الإصدار.'],
+  duplicateBank: ['This bank already has a limit row.', 'يوجد صف لهذا البنك بالفعل.'],
   date: ['Enter a valid date.', 'أدخل تاريخاً صحيحاً.'],
   creditDays: ['Enter a whole number of zero or more days.', 'أدخل عدداً صحيحاً من الأيام لا يقل عن صفر.'],
   leadDays: ['Enter a whole number from 1 to 90.', 'أدخل عدداً صحيحاً من 1 إلى 90.'],
   purchaseOrder: ['Select an available purchase order.', 'اختر أمر شراء متاحاً.'],
   invalid: ['Check this value.', 'تحقق من هذه القيمة.'],
 };
+
+export function validationMessage(code, lang) {
+  return (messages[code] ?? messages.invalid)[lang === 'ar' ? 1 : 0];
+}
 
 export function useFormValidation(schema, lang = 'en') {
   const [issues, setIssues] = useState([]);

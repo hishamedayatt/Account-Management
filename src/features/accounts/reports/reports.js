@@ -1,3 +1,5 @@
+import { normalizeNumericText, nonnegativeMoney, positiveMoney, percentage, guaranteeForm } from '@/lib/financeRules';
+import { validationMessage } from '@/components/FormErrors';
 import Chart from 'chart.js/auto';
 import { formatGregorianDate, formatInteger, formatNumber } from '@/lib/formatters';
 import { financeTypeLabel } from '../model';
@@ -21,6 +23,18 @@ function reportText(text, ...values) {
 
 let root = null,
   hostEl = null;
+const dashboardStyles = `
+@media screen{.wrap{font-size:.94rem}}
+.wrap{border-radius:20px;border-top:8px solid var(--r-steel);box-shadow:0 2px 4px rgba(20,25,50,.05),0 16px 36px -20px rgba(20,25,50,.28)}
+:host{--r-amber:#862834}
+.kpi{border-radius:18px;box-shadow:0 2px 4px rgba(20,25,50,.05),0 12px 28px -18px rgba(20,25,50,.3)}
+.kpi .val{font-family:"Readex Pro Variable","IBM Plex Sans Arabic",sans-serif;color:var(--r-steel)}
+.sheet{border-radius:20px;border-top:6px solid var(--r-steel)}
+fieldset{border-radius:16px;border-top:4px solid var(--r-steel)}
+.chartbox{border-radius:16px;border-top:4px solid var(--r-steel)}
+.rhead h1{color:var(--r-steel)}
+`;
+
 const CSS =
   ':host{display:block;\n  --r-bg:rgb(var(--surface2, 240 242 249));--r-surface:rgb(var(--surface, 255 255 255));--r-surface-2:rgb(var(--surface2, 240 242 249));\n  --r-ink:rgb(var(--ink, 20 24 40));--r-muted:rgb(var(--muted, 90 96 120));--r-line:rgb(var(--line, 205 211 230));\n  --r-steel:rgb(var(--accent, 42 51 126));--r-steel-2:rgb(var(--accent, 42 51 126) / .8);--r-steel-soft:rgb(var(--accent, 42 51 126) / .12);--r-amber:#B5651D;\n  --r-ok:rgb(var(--ok, 34 122 58));--r-ok-soft:rgb(var(--ok, 34 122 58) / .13);--r-warn:rgb(var(--warn, 201 104 10));--r-warn-soft:rgb(var(--warn, 201 104 10) / .14);\n  --r-bad:rgb(var(--crit, 192 38 38));--r-bad-soft:rgb(var(--crit, 192 38 38) / .12);--r-info:rgb(var(--muted, 90 96 120));--r-info-soft:rgb(var(--surface2, 240 242 249));\n  --r-onsteel:rgb(var(--onaccent, 255 255 255));\n  --r-font:inherit;\n  color:var(--r-ink);font-family:inherit;box-sizing:border-box}\n.wrap{font-size:15px;line-height:1.65;border:1px solid var(--r-line);border-radius:16px;background:var(--r-surface);overflow:clip}\n*,*::before,*::after{box-sizing:inherit}\nbutton,input,select{font:inherit;color:inherit}\n.n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}\n:focus-visible{outline:3px solid var(--r-amber);outline-offset:2px}\n\n/* top bar */\n.top{position:relative;background:var(--r-steel);color:var(--r-onsteel);display:flex;align-items:center;gap:20px;padding:12px 24px;flex-wrap:wrap}\n.brand{font-weight:700;font-size:1.15rem;letter-spacing:0;display:flex;align-items:center;gap:10px}\n.brand .mark{width:14px;height:28px;background:var(--r-amber);display:inline-block;clip-path:polygon(0 0,100% 0,100% 100%,0 70%)}\n.meta{display:flex;gap:12px;margin-inline-start:auto;flex-wrap:wrap}\n.meta label{display:flex;align-items:center;gap:8px;font-size:.85rem;opacity:.95}\n.meta input{background:rgb(255 255 255 / .14);border:1px solid rgb(255 255 255 / .3);border-radius:4px;padding:5px 10px;width:190px;color:inherit}\n\n/* layout */\n.shell{display:grid;grid-template-columns:260px minmax(0,1fr);gap:0;background:var(--r-bg)}\nnav.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);align-self:start;max-height:calc(100vh - 80px);overflow:auto;padding:22px 16px 40px;border-inline-start:0;border-inline-end:1px solid var(--r-line)}\nnav.side h2{font-size:.85rem;color:var(--r-muted);font-weight:600;margin:0 10px 10px}\nnav.side ol{list-style:none;margin:0;padding:0;counter-reset:r}\nnav.side li{counter-increment:r}\nnav.side button{width:100%;display:grid;grid-template-columns:28px 1fr 12px;align-items:center;gap:8px;text-align:start;background:none;border:0;border-radius:4px;padding:9px 10px;cursor:pointer;color:var(--r-ink);font-size:.93rem;line-height:1.35}\nnav.side button::before{content:counter(r);font-size:.78rem;color:var(--r-muted);font-variant-numeric:tabular-nums}\nnav.side li.dash button::before{content:"◆";color:var(--r-amber)}\nnav.side button:hover{background:var(--r-surface-2)}\nnav.side button[aria-current="true"]{background:var(--r-surface);box-shadow:inset -4px 0 0 var(--r-amber);font-weight:600}\n.dot{width:10px;height:10px;border-radius:50%;background:var(--r-line)}\n.dot.ok{background:var(--r-ok)}.dot.warn{background:var(--r-warn)}.dot.bad{background:var(--r-bad)}\nnav.side .legend{margin:20px 10px 0;font-size:.78rem;color:var(--r-muted);display:grid;gap:4px}\nnav.side .legend span{display:flex;align-items:center;gap:8px}\n\nmain{padding:28px 32px 80px;min-width:0}\n.rhead h1{font-size:1.9rem;line-height:1.25;margin:0 0 6px;font-weight:700}\n.rhead p{margin:0;color:var(--r-muted);max-width:70ch}\n.step{margin-top:30px}\n.step > h2{font-size:1.15rem;margin:0 0 14px;display:flex;align-items:baseline;gap:10px}\n.step > h2 .k{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--r-steel);color:var(--r-onsteel);font-size:.85rem}\n.note{font-size:.85rem;color:var(--r-muted);margin:-6px 0 16px}\n\n/* inputs */\n.groups{display:grid;gap:16px}\nfieldset{border:1px solid var(--r-line);background:var(--r-surface);border-radius:6px;padding:16px 18px 18px;margin:0;min-width:0}\nlegend{padding:0 8px;font-weight:600;font-size:.95rem;color:var(--r-steel)}\n.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 16px}\n.fld{display:grid;gap:4px}\n.fld label{font-size:.83rem;color:var(--r-muted);line-height:1.35}\n.inwrap{display:flex;align-items:stretch;border:1px solid var(--r-line);border-radius:4px;background:var(--r-surface-2);overflow:hidden}\n.inwrap:focus-within{border-color:var(--r-steel-2)}\n.inwrap input,.inwrap select{flex:1;min-width:0;border:0;background:transparent;padding:7px 10px;outline:none}\n.inwrap input.num{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}\n.inwrap .u{padding:7px 10px;font-size:.78rem;color:var(--r-muted);background:var(--r-bg);border-inline-start:1px solid var(--r-line);white-space:nowrap;display:flex;align-items:center}\n.tblwrap{overflow-x:auto;border:1px solid var(--r-line);border-radius:4px;background:var(--r-surface-2)}\ntable.in{border-collapse:collapse;width:100%;font-size:.86rem}\ntable.in th{background:var(--r-bg);font-weight:600;color:var(--r-muted);padding:7px 8px;text-align:start;white-space:nowrap;border-bottom:1px solid var(--r-line)}\ntable.in td{padding:3px 4px;border-bottom:1px solid var(--r-line)}\ntable.in input,table.in select{width:100%;min-width:90px;border:1px solid transparent;background:transparent;padding:5px 6px;border-radius:3px}\ntable.in input:focus,table.in select:focus{border-color:var(--r-steel-2);background:var(--r-surface);outline:none}\ntable.in input.num{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}\ntable.in.wide input.num{min-width:104px}\ntable.in td:first-child input{min-width:170px}\ntable.in select{min-width:118px}\ntable.in td.del{width:34px;text-align:center}\n.icon-btn{border:0;background:none;color:var(--r-muted);cursor:pointer;font-size:1.1rem;line-height:1;padding:4px 8px;border-radius:3px}\n.icon-btn:hover{color:var(--r-bad);background:var(--r-bad-soft)}\n.addrow{margin-top:8px;background:none;border:1px dashed var(--r-line);border-radius:4px;padding:6px 14px;cursor:pointer;color:var(--r-steel)}\n.addrow:hover{border-color:var(--r-steel)}\n.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center}\n.btn{border:1px solid var(--r-steel);background:var(--r-surface);color:var(--r-steel);padding:9px 18px;border-radius:4px;cursor:pointer;font-weight:600}\n.btn.primary{background:var(--r-steel);color:var(--r-onsteel)}\n.btn:hover{filter:brightness(1.07)}\n.saved{font-size:.82rem;color:var(--r-muted)}\n\n/* report sheet */\n.sheet{background:var(--r-surface);border:1px solid var(--r-line);border-radius:6px;padding:30px 34px 36px}\n.sheet-head{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;border-bottom:2px solid var(--r-ink);padding-bottom:14px}\n.sheet-head h3{margin:0;font-size:1.45rem;line-height:1.3}\n.sheet-head .co{font-weight:600;color:var(--r-steel)}\n.sheet-head .pm{font-size:.86rem;color:var(--r-muted);text-align:end}\n.verdict{margin:22px 0 8px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:26px;align-items:start}\n.verdict .lead{font-size:1.12rem;line-height:1.6;margin:0 0 12px;max-width:62ch}\n.scale{display:flex;height:16px;border-radius:3px;overflow:hidden;background:var(--r-line)}\n.scale i{display:block;height:100%}\n.scale .ok{background:var(--r-ok)}.scale .warn{background:var(--r-warn)}.scale .bad{background:var(--r-bad)}.scale .info{background:var(--r-info-soft)}\n.scale-key{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:.85rem;color:var(--r-muted)}\n.scale-key b{color:var(--r-ink)}\n.watch{border-inline-start:3px solid var(--r-bad);padding-inline-start:14px}\n.watch h4{margin:0 0 6px;font-size:.92rem}\n.watch ul{margin:0;padding-inline-start:18px;font-size:.9rem}\n.watch li{margin-bottom:3px}\n.sec-title{font-size:1.08rem;margin:30px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--r-line)}\n.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}\n.kpi{border:1px solid var(--r-line);border-inline-start:5px solid var(--r-info);border-radius:4px;padding:14px 16px 12px;background:var(--r-surface);display:flex;flex-direction:column}\n.kpi.ok{border-inline-start-color:var(--r-ok)}.kpi.warn{border-inline-start-color:var(--r-warn)}.kpi.bad{border-inline-start-color:var(--r-bad)}\n.kpi header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}\n.kpi h4{margin:0;font-size:.93rem;font-weight:600;line-height:1.4}\n.pill{font-size:.74rem;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;background:var(--r-info-soft);color:var(--r-info)}\n.pill.ok{background:var(--r-ok-soft);color:var(--r-ok)}.pill.warn{background:var(--r-warn-soft);color:var(--r-warn)}.pill.bad{background:var(--r-bad-soft);color:var(--r-bad)}\n.kpi .val{font-size:1.65rem;font-weight:700;margin:6px 0 2px;line-height:1.3}\n.kpi .tgt{font-size:.78rem;color:var(--r-muted);margin:0 0 8px}\n.kpi .mean{font-size:.88rem;margin:0 0 8px;line-height:1.6}\n.kpi details{margin-top:auto;border-top:1px dashed var(--r-line);padding-top:6px}\n.kpi summary{cursor:pointer;font-size:.82rem;color:var(--r-steel);font-weight:600}\n.kpi dl{margin:8px 0 2px;font-size:.84rem}\n.kpi dt{font-weight:600;color:var(--r-muted);margin-top:6px}\n.kpi dd{margin:2px 0 0}\n.formula{background:var(--r-surface-2);border-radius:3px;padding:4px 8px;display:inline-block}\n.outwrap{overflow-x:auto}\ntable.out{border-collapse:collapse;width:100%;font-size:.88rem}\ntable.out th{text-align:start;background:var(--r-surface-2);color:var(--r-muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--r-line);white-space:nowrap}\ntable.out td{padding:7px 10px;border-bottom:1px solid var(--r-line);vertical-align:top}\ntable.out td:not(:first-child),table.out th:not(:first-child){text-align:left}\ntable.out tr.total td{font-weight:700;border-top:2px solid var(--r-ink)}\ntable.out td.neg{color:var(--r-bad)}\n.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px}\n.chartbox{border:1px solid var(--r-line);border-radius:4px;padding:14px 16px}\n.chartbox h4{margin:0 0 2px;font-size:.95rem}\n.chartbox p{margin:0 0 10px;font-size:.8rem;color:var(--r-muted)}\n.chartbox .cv{position:relative;height:290px}\n.notes{font-size:.88rem;color:var(--r-muted);margin:14px 0 0;padding-inline-start:18px}\n.notes li{margin-bottom:4px}\n.empty{padding:40px;text-align:center;color:var(--r-muted);border:1px dashed var(--r-line);border-radius:6px}\n\n@media (max-width: 900px){\n  .shell{grid-template-columns:1fr}\n  nav.side{position:static;max-height:none;z-index:15;background:var(--r-bg);border:0;border-bottom:1px solid var(--r-line);padding:8px 10px;overflow-x:auto}\n  nav.side h2,nav.side .legend{display:none}\n  nav.side ol{display:flex;gap:6px;width:max-content}\n  nav.side button{grid-template-columns:auto auto 10px;white-space:nowrap;padding:7px 10px}\n  main{padding:20px 14px 60px}\n  .sheet{padding:20px 16px}\n  .verdict{grid-template-columns:1fr}\n  .meta input{width:150px}\n}\n@media (prefers-reduced-motion: no-preference){\n  .sheet.fresh{animation:rise .45s ease-out}\n  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}\n}\n@media print{\n  .top,nav.side,#inputStep,.actions,.rhead p{display:none !important}\n  .shell{display:block}\n  main{padding:0}\n  .sheet{border:0;padding:0}\n  .kpi details{display:block}\n  .kpi details > *{display:block}\n  .chartbox,.kpi{break-inside:avoid}\n}\n\n.live{border-color:var(--r-steel-2);background:linear-gradient(var(--r-steel-soft),var(--r-steel-soft)),var(--r-surface)}\n.live-status{margin:0 0 10px;font-size:.86rem;display:flex;align-items:center;gap:8px}\n.live-dot{width:8px;height:8px;border-radius:50%;background:var(--r-ok);display:inline-block;flex:0 0 auto}\n.note.small{font-size:.8rem;margin:8px 0 0}\n.lg-tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:10px;font-size:.86rem;color:var(--r-muted)}\n.lg-tools select,.lg-tools input{border:1px solid var(--r-line);border-radius:4px;background:var(--r-surface);padding:5px 8px;margin-inline-start:6px;color:var(--r-ink)}\n.tblwrap.lg{max-height:520px;overflow:auto}\n.tblwrap.lg thead th{position:sticky;top:0;z-index:1}\ntable.in td.ro{padding:6px 8px;white-space:nowrap;color:var(--r-ink)}\ntable.in td.ro.wide-txt{white-space:normal;min-width:180px;max-width:260px}\ntable.in td.neg{color:var(--r-bad)}\ntable.in input[type=date]{min-width:140px;direction:ltr}\ntable.in input.pctin{min-width:70px}\n.muted-cell{text-align:center;color:var(--r-muted);padding:16px!important}\n.days{font-size:.76rem;color:var(--r-muted);white-space:nowrap}\n.saved.bad{color:var(--r-bad)}\n.inwrap.auto{background:var(--r-steel-soft)}\n.inwrap.auto .u{color:var(--r-steel);font-weight:600}\na{color:var(--r-steel)}\n@media print{.wrap{border:0}.shell{background:none}}\n';
 const SHELL =
@@ -31,12 +45,7 @@ const AR_DIG = '٠١٢٣٤٥٦٧٨٩';
 function n(v) {
   if (typeof v === 'number') return v;
   if (v === undefined || v === null) return 0;
-  const s = String(v)
-    .trim()
-    .replace(/[٠-٩]/g, (d) => AR_DIG.indexOf(d))
-    .replace(/[,\s٬]/g, '')
-    .replace('٫', '.')
-    .replace('−', '-');
+  const s = normalizeNumericText(v).replace(/[,\s]/g, '');
   if (s === '') return 0;
   const x = parseFloat(s);
   return isFinite(x) ? x : 0;
@@ -2961,6 +2970,7 @@ function drawCharts(list) {
   const ink = cssv('--muted'),
     line = cssv('--line');
   Chart.defaults.font.family = cssv('--font') || 'Tahoma';
+  Chart.defaults.font.size = Math.round(parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.76);
   Chart.defaults.color = ink;
   const base = (extra = {}) =>
     Object.assign(
@@ -3355,7 +3365,7 @@ function liveBoxHtml() {
   const capRows = L.banks
     .map(
       (x) => reportText`<tr><td class="ro">${esc(x.label)}</td>
-    <td><input class="num" inputmode="decimal" aria-label="الحد المعتمد" data-cap="${esc(x.capName || x.name)}" value="${fmtIn(x.cap)}"></td>
+    <td><input class="num" inputmode="decimal" aria-label="الحد المعتمد" data-cap="${esc(x.capName || x.name)}" ${LIVE.reviewLimits ? 'disabled' : ''} value="${fmtIn(x.cap)}"></td>
     <td class="ro">${full(x.used)}</td><td class="ro ${x.cap && x.remain < 0 ? 'neg' : ''}">${x.cap ? full(x.remain) : '—'}</td>
     <td><input class="num pctin" inputmode="decimal" aria-label="التكلفة السنوية" data-rate="${esc(x.key)}" value="${isFinite(rates[x.key]) ? rates[x.key] : ''}" placeholder="مثال 7.0"></td></tr>`,
     )
@@ -3404,6 +3414,17 @@ function flash(id, msg, bad) {
     el.textContent = '';
   }, 4000);
 }
+function reportNumber(el, schema) {
+  const result = schema.safeParse(el.value);
+  if (!result.success) {
+    el.setAttribute('aria-invalid', 'true');
+    flash('lgSaved', validationMessage(result.error.issues[0].message, reportLanguage), true);
+    return null;
+  }
+  el.removeAttribute('aria-invalid');
+  return result.data;
+}
+
 async function saveLg(el) {
   const id = el.dataset.g,
     k = el.dataset.k,
@@ -3412,12 +3433,21 @@ async function saveLg(el) {
   const F = LIVE.fn,
     upd = { ...g };
   if (k === 'amount' || k === 'marginPct') {
-    upd[k] = n(el.value);
+    upd[k] = reportNumber(el, k === 'amount' ? positiveMoney : percentage);
+    if (upd[k] === null) return;
     upd.marginAmount = +((F.num(upd.amount) * F.num(upd.marginPct)) / 100).toFixed(2);
   } else if (k === 'manualStatus') {
     upd.manualStatus = el.value || null;
     if (el.value === 'ملغى' && !upd.cancelDate) upd.cancelDate = todayYmd();
   } else upd[k] = el.value;
+  const result = guaranteeForm.safeParse(upd);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    el.setAttribute('aria-invalid', 'true');
+    flash('lgSaved', issue.path.join('.') + ' — ' + validationMessage(issue.message, reportLanguage), true);
+    return;
+  }
+  el.removeAttribute('aria-invalid');
   if (String(upd[k]) === String(g[k]) && k !== 'manualStatus') return;
   try {
     flash('lgSaved', reportText('جارٍ الحفظ…'));
@@ -3430,7 +3460,8 @@ async function saveLg(el) {
 async function saveCap(el) {
   const caps = { ...((LIVE.meta && LIVE.meta.caps) || {}) },
     key = el.dataset.cap,
-    v = n(el.value);
+    v = reportNumber(el, nonnegativeMoney);
+  if (v === null) return;
   if (v > 0) caps[key] = v;
   else delete caps[key];
   try {
@@ -3446,7 +3477,7 @@ function bindLive(r) {
   if (!box) return;
   box.querySelectorAll('input.num').forEach((el) =>
     el.addEventListener('blur', () => {
-      if (!el.classList.contains('pctin')) el.value = fmtIn(el.value);
+      if (!el.classList.contains('pctin') && !el.hasAttribute('aria-invalid')) el.value = fmtIn(el.value);
     }),
   );
   box.addEventListener('change', (e) => {
@@ -3535,7 +3566,7 @@ function mount(host, language, canWrite = false) {
   meta = S._meta || { company: reportText('شركة وشنة'), period: reportText('الربع الثاني 2026') };
   hostEl = host;
   root = host.shadowRoot || host.attachShadow({ mode: 'open' });
-  root.innerHTML = '<style>' + CSS + '</style>' + reportText(SHELL);
+  root.innerHTML = '<style>' + CSS + dashboardStyles + '</style>' + reportText(SHELL);
   lockReportInputs(root);
   const wrap = root.querySelector('.wrap');
   wrap.lang = reportLanguage;

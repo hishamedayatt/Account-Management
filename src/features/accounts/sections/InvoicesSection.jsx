@@ -34,6 +34,7 @@ import {
   ymd,
 } from '../model';
 import { accountLogo } from '../assets';
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useFormValidation } from '@/components/FormErrors';
 import { followupContactsForm } from '../data/formSchemas';
 import { MONTHS, useEffect, useLang, useMemo, useRef, useState, useT } from '../translations';
@@ -352,6 +353,15 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
       ),
     tos = cf.to.split(/[,;\s]+/).filter(Boolean),
     ccs = cf.cc.split(/[,;\s]+/).filter(Boolean),
+    openMail = (event, rich) => {
+      if (!validate({ to: tos, cc: ccs })) {
+        event.preventDefault();
+        document.getElementById('fu-' + (tos.some(address => !followupContactsForm.shape.to.element.safeParse(address).success) ? 'to' : 'cc'))?.focus();
+        return;
+      }
+      if (rich) copyRich(true);
+      logIt('email', rich);
+    },
     mail =
       'mailto:' +
       tos.join(',') +
@@ -707,9 +717,7 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
                         href={mailRich}
                         target={'_blank'}
                         rel={'noopener noreferrer'}
-                        onClick={() => {
-                          (copyRich(!0), logIt('email', !0));
-                        }}
+                        onClick={event => openMail(event, true)}
                         className={lk + ' bg-accent text-onaccent hover:bg-accent/90'}
                       >
                         <Icon name={'Mail'} size={16} />
@@ -769,7 +777,7 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
                         href={mail}
                         target={'_blank'}
                         rel={'noopener noreferrer'}
-                        onClick={() => logIt('email')}
+                        onClick={event => openMail(event, false)}
                         className={lk + ' bg-accent text-onaccent hover:bg-accent/90'}
                       >
                         <Icon name={'Mail'} size={16} />
@@ -817,12 +825,13 @@ function FollowupModal({ open: o, onClose: oc, invoices: inv, store: st, run: ru
 }
 
 function InvoicesSection({ invoices: e, meta: t, onFile: s, busy: o, store: r, ask: c, run: a }) {
+  const canWrite = useDashboardWriteAccess();
   const cfI = useColFilters('inv', DIMS_INV),
     i = useT(),
     n = useLang(),
     [u, d] = useState(null),
     [fuOpen, setFuOpen] = useState(!1),
-    b = useInline((l) => r.saveInvoice(l), ['amount']),
+    b = useInline(r.saveInvoice, 'invoices'),
     S = (l) => {
       (d(null), a(() => r.saveInvoice(l), l.id ? i('invUpd') : i('invAdd')));
     },
@@ -880,16 +889,18 @@ function InvoicesSection({ invoices: e, meta: t, onFile: s, busy: o, store: r, a
           ref={L}
           id={'inv-file'}
           type={'file'}
+          disabled={!canWrite || o}
           accept={'.xlsx,.xls,.xlsm'}
           className={'hidden'}
           onChange={(l) => {
+            if (!canWrite || o) return;
             const A = l.target.files && l.target.files[0];
             ((l.target.value = ''), A && s(A));
           }}
         />
         <Button
           variant={e.length ? 'outline' : 'primary'}
-          disabled={o}
+          disabled={!canWrite || o}
           onClick={() => L.current && L.current.click()}
         >
           <Icon name={'FileSpreadsheet'} size={16} />
@@ -988,7 +999,7 @@ function InvoicesSection({ invoices: e, meta: t, onFile: s, busy: o, store: r, a
     x = [...new Set(e.map((l) => l.project))].sort();
   return e.length ? (
     <section className={'flex flex-col gap-4'}>
-      <div className={'flex flex-wrap items-end justify-between gap-3'}>
+      <div className="flex flex-wrap items-end justify-between gap-3 rtl:flex-row-reverse">
         <div>
           <h2 className={'font-display font-semibold text-base flex items-center gap-2'}>
             <Icon name={'FileSpreadsheet'} size={18} className={'text-ok'} />
@@ -999,13 +1010,13 @@ function InvoicesSection({ invoices: e, meta: t, onFile: s, busy: o, store: r, a
             {V ? ' \xB7 ' + i('invSynced', V, e.length, t.fileName) : ''}
           </div>
         </div>
-        <div className={'flex flex-wrap gap-2'}>
-          <Button variant={'outline'} onClick={() => setFuOpen(!0)}>
+        <div className="ml-auto flex flex-wrap justify-end gap-2 rtl:flex-row-reverse">
+          {T}
+          {W}
+          <Button variant="outline" disabled={!canWrite} onClick={() => setFuOpen(true)}>
             <Icon name={'Send'} size={16} />
             {i('fuBtn')}
           </Button>
-          {T}
-          {W}
         </div>
       </div>
       <div className={'grid grid-cols-2 lg:grid-cols-5 gap-3'}>
@@ -1091,7 +1102,7 @@ function InvoicesSection({ invoices: e, meta: t, onFile: s, busy: o, store: r, a
                 key={l.k}
                 type={'button'}
                 onClick={() => P(B === l.k ? 'all' : l.k)}
-                className={`grid grid-cols-[7.5rem_1fr_auto] items-center gap-3 rounded-md px-2 py-1.5 text-start hover:bg-surface2 ${B === l.k ? 'bg-accent/10 ring-1 ring-accent/40' : ''}`}
+                className={`grid grid-cols-[minmax(0,7.5rem)_minmax(1rem,1fr)_auto] items-center gap-3 rounded-md px-2 py-1.5 text-start hover:bg-surface2 ${B === l.k ? 'bg-accent/10 ring-1 ring-accent/40' : ''}`}
               >
                 <span className={'text-xs'}>{te(l.k)}</span>
                 <span className={'h-2.5 rounded-full bg-surface2 overflow-hidden'}>
@@ -1539,14 +1550,16 @@ function InvoicesSection({ invoices: e, meta: t, onFile: s, busy: o, store: r, a
         </div>
       </div>
       {$}
-      <FollowupModal
-        open={fuOpen}
-        onClose={() => setFuOpen(!1)}
-        invoices={e}
-        store={r}
-        run={a}
-        initEnt={E}
-      />
+      {canWrite && (
+        <FollowupModal
+          open={fuOpen}
+          onClose={() => setFuOpen(false)}
+          invoices={e}
+          store={r}
+          run={a}
+          initEnt={E}
+        />
+      )}
     </section>
   ) : (
     <section
@@ -1624,33 +1637,7 @@ function Overview({ accounts: e, liabilities: t, guarantees: s, invoices: o, inv
     j = Math.max(1, ..._.rows.map((y) => Math.max(y.inn, y.out))),
     E = _.rows.reduce((y, m) => (m.bal < y.bal ? m : y), _.rows[0]),
     D = (y, m) => (m === 0 ? a('fcNow') : `${MONTHS[i][y.getMonth()]} ${y.getFullYear()}`),
-    C = ({ icon: y, label: m, value: w, sub: p, tone: g, tab: k }) => (
-      <button
-        type={'button'}
-        onClick={() => c(k)}
-        className={
-          'text-start bg-surface border border-line rounded-lg p-4 flex flex-col gap-2 min-w-0 hover:border-accent/50 hover:bg-surface2/40 group'
-        }
-      >
-        <div className={'flex items-center justify-between gap-2 text-muted text-xs font-medium'}>
-          <span className={'flex items-center gap-2'}>
-            <Icon name={y} size={15} />
-            {m}
-          </span>
-          <Icon
-            name={i === 'ar' ? 'ArrowUpLeft' : 'ArrowUpRight'}
-            size={14}
-            className={'opacity-0 group-hover:opacity-100 transition-opacity'}
-          />
-        </div>
-        <div
-          className={`font-display text-xl xl:text-[1.35rem] font-semibold leading-tight break-all ${g || 'text-ink'}`}
-        >
-          <N v={w} />
-        </div>
-        {p && <div className={'text-xs text-muted'}>{p}</div>}
-      </button>
-    );
+    C = ({ tab, ...props }) => <Kpi {...props} onClick={() => c(tab)} />;
   return (
     <div className={'flex flex-col gap-5'}>
       <section className={'grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-5 gap-3'}>
@@ -1684,7 +1671,7 @@ function Overview({ accounts: e, liabilities: t, guarantees: s, invoices: o, inv
           }
           tab={'invoices'}
         />
-        <C icon={'FileText'} label={a('ovDebt')} value={b} sub={a('kDebtSub', d.length)} tab={'cash'} />
+        <C icon={'FileText'} label={a('ovDebt')} value={b} sub={a('kDebtSub', d.length)} tab={'maturities'} />
         <C
           icon={'ShieldCheck'}
           label={a('ovGuar')}
@@ -1839,6 +1826,7 @@ function InvSrcStrip({ invoices: t, linked: C }) {
 }
 
 function ProjectsSection({ projects: e, invoices: t, guarantees: s, store: o, ask: r, run: c }) {
+  const canWrite = useDashboardWriteAccess();
   const cfP = useColFilters('proj', DIMS_PROJ),
     a = useT(),
     i = useLang(),
@@ -1911,6 +1899,7 @@ function ProjectsSection({ projects: e, invoices: t, guarantees: s, store: o, as
       (d(null), c(() => o.saveProject(g), g.id ? a('pjUpd') : a('pjAdd')));
     },
     w = (g, k) => {
+      if (!canWrite) return;
       const R = e.find((H) => H.id === k);
       R &&
         c(
@@ -2304,6 +2293,7 @@ function ProjectsSection({ projects: e, invoices: t, guarantees: s, store: o, as
                 <div className={'flex flex-wrap items-center gap-2'}>
                   <select
                     aria-label={a('linkTo')}
+                    disabled={!canWrite}
                     className={baseCtl + ' h-9 max-w-[320px]'}
                     value={''}
                     onChange={(k) => k.target.value && w(g.n, k.target.value)}

@@ -473,8 +473,8 @@ const { useState, useEffect, useMemo, useRef, useCallback, useContext, createCon
 (Object.assign(DICT.ar, {
   appTitle: 'النقد والالتزامات والمستخلصات',
   tabOverview: 'نظرة مجمعة',
-  tabCash: 'النقد والالتزامات',
-  tabGuar: 'الضمانات',
+  tabCash: 'النقد',
+  tabGuar: 'التسهيلات والضمانات',
   tabInv: 'المستخلصات',
   invTitle: 'حالة المستخلصات',
   msSelected: (e) => `${e} محدد`,
@@ -557,8 +557,8 @@ const { useState, useEffect, useMemo, useRef, useCallback, useContext, createCon
   Object.assign(DICT.en, {
     appTitle: 'Cash, Obligations & Invoices',
     tabOverview: 'Overview',
-    tabCash: 'Cash & Obligations',
-    tabGuar: 'Guarantees',
+    tabCash: 'Cash',
+    tabGuar: 'Facilities & guarantees',
     tabInv: 'Invoices',
     invTitle: 'Invoice (Mostakhlas) Status',
     msSelected: (e) => `${e} selected`,

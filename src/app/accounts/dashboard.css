@@ -1,0 +1,811 @@
+/* Accounts navigation and landing page */
+html:has(.accounts-route) {
+  --wl-width: 1680px;
+  --wl-gutter: clamp(14px, 4vw, 64px);
+  --wl-unit: 1rem;
+  --wl-navy: #283a68;
+  --wl-navyd: #1c2a4f;
+  --wl-cherry: #862834;
+  --wl-c1: #283a68;
+  --wl-c2: #862834;
+  --wl-c3: #4b5a86;
+  --wl-c4: #3a3a3e;
+  --wl-on: #fff;
+  --wl-card: #fff;
+  --wl-ink2: #4f566b;
+  --wl-line: #d9dce6;
+}
+/* Keep the home navigation, introduction and three cards on the same edges. */
+@media screen {
+  .accounts-route:has(.wl-home) {
+    --wl-width: clamp(1280px, 84.6vw, 1600px);
+    --wl-gutter: clamp(14px, 4vw, 76px);
+    --wl-unit: clamp(1rem, 1.16vw, 1.25rem);
+  }
+  .accounts-route:has(.wl-home) .wl-band {
+    padding-block: 0.35em 6.85em;
+    font-size: var(--wl-unit);
+  }
+  .accounts-route:has(.wl-home) .wl-band h1 {
+    font-size: clamp(1.7em, 4.1vw, 2.96em);
+  }
+  .accounts-route:has(.wl-home) .wl-band p {
+    margin-top: 0.62em;
+    font-size: 1.1em;
+    line-height: 1.66;
+  }
+}
+html:has(.accounts-route)[data-theme='dark'] {
+  --wl-c1: #9db0e6;
+  --wl-c2: #e3929d;
+  --wl-c3: #b8c2e2;
+  --wl-c4: #c9c9d1;
+  --wl-on: #0e1220;
+  --wl-card: #171c2e;
+  --wl-ink2: #a6acc2;
+  --wl-line: #2a3049;
+}
+html:has(.accounts-route),
+html:has(.accounts-route) body {
+  background: rgb(var(--bg));
+}
+html:has(.accounts-route) body {
+  font-family: 'IBM Plex Sans Arabic', Almarai, Tahoma, sans-serif;
+  overflow-x: clip;
+}
+html:has(.accounts-route) h1,
+html:has(.accounts-route) h2,
+html:has(.accounts-route) h3,
+html:has(.accounts-route) .font-display,
+html:has(.accounts-route) .wl-num {
+  font-family: 'Readex Pro Variable', 'IBM Plex Sans Arabic', sans-serif;
+}
+html:has(.accounts-route) .wl-in {
+  max-width: var(--wl-width);
+  margin: auto;
+  padding-inline: var(--wl-gutter);
+}
+html:has(.accounts-route) .wl-logo {
+  background: #fff;
+  border-bottom: 4px solid var(--wl-cherry);
+}
+html:has(.accounts-route) .wl-logo .wl-in {
+  padding-block: 14px;
+}
+html:has(.accounts-route) .wl-logo img {
+  display: block;
+  width: min(100%, 870px);
+  height: auto;
+  margin-inline: auto;
+}
+html:has(.accounts-route) .wl-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: linear-gradient(180deg, var(--wl-navy), #24345e);
+  box-shadow: 0 6px 18px -10px rgba(10, 15, 35, 0.6);
+}
+html:has(.accounts-route) .wl-nav > .wl-in {
+  font-size: var(--wl-unit);
+  padding-block: 0.46em 0.57em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.46em;
+  align-items: center;
+}
+html:has(.accounts-route) .wl-mark {
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: 50%;
+  background: #fff;
+  padding: 5px;
+  flex: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+html:has(.accounts-route) .wl-seg {
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  padding: 0.23em;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html:has(.accounts-route) .wl-seg::-webkit-scrollbar {
+  display: none;
+}
+html:has(.accounts-route) .wl-nav a,
+html:has(.accounts-route) .wl-nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: calc(2.15 * var(--wl-unit));
+  padding: 0 13px;
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.86);
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9em;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+html:has(.accounts-route) .wl-seg a {
+  flex: 1 0 auto;
+}
+html:has(.accounts-route) .wl-nav a:hover,
+html:has(.accounts-route) .wl-nav button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+html:has(.accounts-route) .wl-seg a[aria-current='page'] {
+  background: #fff;
+  color: var(--wl-navy);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.25),
+    inset 0 -3px 0 var(--wl-cherry);
+}
+html:has(.accounts-route) .wl-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  color: #fff;
+}
+html:has(.accounts-route) .wl-name b {
+  font-family: 'Readex Pro Variable', 'IBM Plex Sans Arabic', sans-serif;
+  font-size: 1.02em;
+  font-weight: 700;
+}
+html:has(.accounts-route) .wl-name small {
+  font-size: 0.78em;
+  opacity: 0.72;
+}
+html:has(.accounts-route) .wl-ext {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+html:has(.accounts-route) .wl-ext a {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+html:has(.accounts-route) .wl-out {
+  opacity: 0.65;
+}
+html:has(.accounts-route) [dir='ltr'] .wl-out {
+  transform: scaleX(-1);
+}
+html:has(.accounts-route) .wl-nav .wl-lang {
+  background: var(--wl-cherry);
+  color: #fff;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+html:has(.accounts-route) .wl-nav .wl-lang:hover {
+  background: #9a3040;
+}
+html:has(.accounts-route) .wl-band {
+  background: linear-gradient(var(--wl-navy), var(--wl-navyd));
+  color: #fff;
+  padding: clamp(28px, 4.5vw, 50px) 0 clamp(90px, 9vw, 120px);
+}
+html:has(.accounts-route) .wl-band small {
+  display: block;
+  font-size: 1.05rem;
+  opacity: 0.85;
+  margin-bottom: 10px;
+}
+html:has(.accounts-route) .wl-band h1 {
+  font-size: clamp(1.7rem, 5vw, 2.9rem);
+  line-height: 1.2;
+  font-weight: 700;
+  color: #fff;
+}
+html:has(.accounts-route) .wl-band p {
+  margin: 12px 0 0;
+  font-size: 1.1rem;
+  opacity: 0.88;
+  max-width: 70ch;
+}
+html:has(.accounts-route) .wl-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--wl-navy);
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+html:has(.accounts-route) .wl-back svg {
+  width: 22px;
+  height: 22px;
+}
+html:has(.accounts-route) [dir='ltr'] .wl-flip {
+  transform: scaleX(-1);
+}
+html:has(.accounts-route) :focus-visible {
+  outline-color: #e3a33b;
+}
+/* Page frame */
+html:has(.accounts-route) .wsh-page.wl-main {
+  position: relative;
+  max-width: var(--wl-width) !important;
+  margin: -70px auto 40px !important;
+  background: var(--wl-card) !important;
+  border: 1px solid var(--wl-line);
+  border-radius: 20px;
+  box-shadow:
+    0 2px 4px rgba(20, 25, 50, 0.06),
+    0 16px 40px rgba(20, 25, 50, 0.12);
+  overflow: visible;
+}
+html:has(.accounts-route) .wsh-page.wl-main::before {
+  height: 10px !important;
+  border-radius: 20px 20px 0 0 !important;
+  background: linear-gradient(
+    90deg,
+    var(--wl-navy) 0%,
+    var(--wl-navy) 60%,
+    var(--wl-cherry) 100%
+  ) !important;
+}
+html:has(.accounts-route) .wsh-page.wl-home {
+  background: none !important;
+  border: 0;
+  box-shadow: none;
+  padding: 0 var(--wl-gutter) !important;
+  margin-top: calc(-4 * var(--wl-unit)) !important;
+}
+html:has(.accounts-route) .wsh-page.wl-home::before,
+html:has(.accounts-route) .wsh-page.wl-home > header,
+html:has(.accounts-route) .wsh-page.wl-home > footer {
+  display: none;
+}
+/* Section cards */
+html:has(.accounts-route) .wl-grid {
+  display: grid;
+  font-size: var(--wl-unit);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.37em;
+}
+@media (max-width: 1023px) {
+  html:has(.accounts-route) .wl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 689px) {
+  html:has(.accounts-route) .wl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+html:has(.accounts-route) .wl-plate {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+  background: var(--wl-card);
+  border: 1px solid var(--wl-line);
+  border-radius: 1.14em;
+  padding: 1.71em 1.49em 1.49em;
+  color: rgb(var(--ink));
+  min-height: 400px;
+  box-shadow:
+    0 2px 4px rgba(20, 25, 50, 0.06),
+    0 16px 40px rgba(20, 25, 50, 0.12);
+  overflow: hidden;
+}
+html:has(.accounts-route) .wl-plate::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.57em;
+  background: var(--c);
+}
+html:has(.accounts-route) .wl-ico {
+  width: 4.57em;
+  height: 4.57em;
+  border-radius: 1.03em;
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  color: var(--c);
+  display: grid;
+  place-items: center;
+}
+html:has(.accounts-route) .wl-ico svg {
+  width: 2.51em;
+  height: 2.51em;
+}
+html:has(.accounts-route) .wl-plate h2 {
+  font-size: clamp(1.25em, 2.4vw, 1.55em);
+  line-height: 1.25;
+  font-weight: 700;
+}
+html:has(.accounts-route) .wl-plate h2::before {
+  display: none !important;
+}
+html:has(.accounts-route) .wl-plate p {
+  margin: 0;
+  color: var(--wl-ink2);
+  font-size: 1em;
+  line-height: 1.6;
+}
+html:has(.accounts-route) .wl-stats {
+  display: flex;
+  gap: 1.49em;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 0.91em;
+  border-top: 1px solid var(--wl-line);
+}
+html:has(.accounts-route) .wl-stat b {
+  font-size: 2em;
+  color: var(--c);
+  display: block;
+  line-height: 1.15;
+  font-weight: 700;
+}
+html:has(.accounts-route) .wl-stat.wl-hot b {
+  color: rgb(var(--crit));
+}
+html:has(.accounts-route) .wl-stat span {
+  font-size: 0.9em;
+  color: var(--wl-ink2);
+}
+html:has(.accounts-route) .wl-stat {
+  line-height: 1.45;
+}
+@container (max-width: 17.5em) {
+  html:has(.accounts-route) .wl-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75em;
+  }
+  html:has(.accounts-route) .wl-stat b {
+    font-size: 9.6cqi;
+  }
+  html:has(.accounts-route) .wl-stat span {
+    display: block;
+    min-height: 2lh;
+    font-size: 0.8em;
+  }
+}
+html:has(.accounts-route) .wl-go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 3em;
+  border-radius: 0.7em;
+  background: var(--c);
+  color: var(--wl-on);
+  font-weight: 700;
+  font-size: 1.15em;
+  text-decoration: none;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+html:has(.accounts-route) .wl-go:hover {
+  filter: brightness(1.15);
+  transform: translateY(-2px);
+}
+html:has(.accounts-route) .wl-go svg {
+  width: 24px;
+  height: 24px;
+}
+/* Floating section switcher */
+html:has(.accounts-route) .wl-float {
+  position: fixed;
+  z-index: 35;
+  inset-inline-end: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  font:
+    600 0.93rem/1.3 'IBM Plex Sans Arabic',
+    Tahoma,
+    sans-serif;
+}
+html:has(.accounts-route) .wl-row {
+  display: flex;
+  gap: 10px;
+}
+html:has(.accounts-route) .wl-float .wl-h,
+html:has(.accounts-route) .wl-float button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 0 20px;
+  border-radius: 16px;
+  border: 2px solid var(--wl-navy);
+  background: var(--wl-navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.93rem;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(20, 25, 50, 0.3);
+}
+html:has(.accounts-route) .wl-float .wl-h {
+  border-bottom: 4px solid var(--wl-cherry);
+}
+html:has(.accounts-route) .wl-float button {
+  background: #fff;
+  color: var(--wl-navy);
+}
+html:has(.accounts-route) .wl-float .wl-h:hover {
+  background: var(--wl-navyd);
+}
+html:has(.accounts-route) .wl-float button:hover {
+  background: #eef0f6;
+}
+html:has(.accounts-route) .wl-float img {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fff;
+  padding: 2px;
+}
+html:has(.accounts-route) .wl-menu {
+  background: #fff;
+  border: 2px solid var(--wl-navy);
+  border-radius: 16px;
+  padding: 8px;
+  min-width: 290px;
+  box-shadow: 0 12px 32px rgba(20, 25, 50, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+html:has(.accounts-route) .wl-menu a {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 10px;
+  color: var(--wl-navy);
+  text-decoration: none;
+  font-size: 0.93rem;
+}
+html:has(.accounts-route) .wl-menu a:hover {
+  background: #eef0f6;
+}
+html:has(.accounts-route) .wl-menu a[aria-current] {
+  background: var(--wl-navy);
+  color: #fff;
+  box-shadow: inset 0 -3px 0 var(--wl-cherry);
+}
+/* footer */
+html:has(.accounts-route) .wsh-foot {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 18px !important;
+  border-top: 4px solid var(--wl-cherry);
+  background: var(--wl-navy);
+  color: #fff !important;
+  font-size: 0.95rem !important;
+  font-weight: 400 !important;
+}
+html:has(.accounts-route) .wsh-foot img {
+  display: none;
+}
+
+@media (max-width: 1150px) {
+  html:has(.accounts-route) .wl-ext .wl-module span {
+    display: none;
+  }
+}
+@media (max-width: 768px) {
+  html:has(.accounts-route) .wl-name {
+    display: none;
+  }
+  html:has(.accounts-route) .wl-ext {
+    gap: 4px;
+  }
+  html:has(.accounts-route) .wl-ext a,
+  html:has(.accounts-route) .wl-nav .wl-lang {
+    font-size: 0.8rem;
+    padding: 0 8px;
+    min-height: 38px;
+  }
+  html:has(.accounts-route) .wl-ext a:not(.wl-module) svg,
+  html:has(.accounts-route) .wl-ext .wl-lang svg {
+    display: none;
+  }
+  html:has(.accounts-route) .wl-out {
+    display: none;
+  }
+  html:has(.accounts-route) .wl-ext .wl-module {
+    min-width: 32px;
+  }
+  html:has(.accounts-route) .wl-mark {
+    width: 34px;
+    height: 34px;
+  }
+  html:has(.accounts-route) .wl-seg a {
+    padding: 0 10px;
+  }
+  html:has(.accounts-route) .wl-plate {
+    min-height: 0;
+    padding: 26px 20px 22px;
+  }
+  html:has(.accounts-route) .wsh-page.wl-main {
+    margin-inline: 8px !important;
+    border-radius: 16px;
+  }
+  html:has(.accounts-route) .wl-float .wl-h,
+  html:has(.accounts-route) .wl-float button {
+    min-height: 50px;
+    padding: 0 15px;
+  }
+  html:has(.accounts-route) .wl-menu {
+    min-width: 240px;
+  }
+}
+@media print {
+  html:has(.accounts-route) .wl-logo,
+  html:has(.accounts-route) .wl-nav,
+  html:has(.accounts-route) .wl-band,
+  html:has(.accounts-route) .wl-float {
+    display: none !important;
+  }
+  html:has(.accounts-route) .wsh-page.wl-main {
+    margin: 0 !important;
+  }
+}
+html:has(.accounts-route) .wl-home > .wl-grid {
+  order: -1;
+}
+html:has(.accounts-route) .wl-home {
+  gap: 28px !important;
+}
+/* in-page structure */
+html:has(.accounts-route) .wsh-page.wl-main:not(.wl-home) {
+  padding: 30px clamp(14px, 2.4vw, 30px) 34px !important;
+  gap: 26px !important;
+}
+html:has(.accounts-route) .wl-main > header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--wl-line);
+}
+html:has(.accounts-route) .wl-jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(var(--surface2) / 0.55);
+  border: 1px solid var(--wl-line);
+}
+html:has(.accounts-route) .wl-jump[hidden] {
+  display: none;
+}
+html:has(.accounts-route) .wl-jump-l {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--wl-ink2);
+  margin-inline-end: 4px;
+}
+html:has(.accounts-route) .wl-jump button {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--wl-c1);
+  text-decoration: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--wl-card);
+  border: 1px solid var(--wl-line);
+}
+html:has(.accounts-route) .wl-jump button:hover {
+  border-color: var(--wl-c1);
+  background: color-mix(in srgb, var(--wl-c1) 8%, var(--wl-card));
+}
+html:has(.accounts-route) .wl-blk {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+html:has(.accounts-route) .wl-blk + .wl-blk {
+  padding-top: 26px;
+  border-top: 1px dashed var(--wl-line);
+}
+html:has(.accounts-route) .wl-blk-h h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--wl-c1);
+  margin: 0;
+}
+html:has(.accounts-route) .wl-blk-h p {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--wl-ink2);
+}
+html:has(.accounts-route) .wl-main h2 {
+  scroll-margin-top: 140px;
+}
+html:has(.accounts-route) .wl-main h2.font-display {
+  color: var(--wl-c1);
+}
+html:has(.accounts-route) .wl-main .rounded-lg {
+  border-radius: 16px;
+}
+html:has(.accounts-route) .wl-main .bg-surface.border {
+  border-color: var(--wl-line);
+}
+/* Section panels */
+html:has(.accounts-route) .wl-main {
+  --c: var(--wl-c1);
+}
+html:has(.accounts-route) .wl-main .bg-surface.border.rounded-lg,
+html:has(.accounts-route) .wl-main .mx-kpi,
+html:has(.accounts-route) .wl-main .mx-bank,
+html:has(.accounts-route) .wl-main .xf-stat,
+html:has(.accounts-route) .wl-main .tn-kpi,
+html:has(.accounts-route) .wl-main .tn-dcard,
+html:has(.accounts-route) .wl-main .cd-s,
+html:has(.accounts-route) .wl-main .cd-card {
+  border-radius: 20px !important;
+  border-color: var(--wl-line);
+  border-top: 6px solid var(--c) !important;
+  box-shadow:
+    0 2px 4px rgba(20, 25, 50, 0.05),
+    0 16px 36px -20px rgba(20, 25, 50, 0.28) !important;
+}
+html:has(.accounts-route) .wl-main .cd-card {
+  border-top-color: rgb(var(--tc)) !important;
+}
+html:has(.accounts-route) .wl-main .grid > .bg-surface:nth-child(4n + 2),
+html:has(.accounts-route) .wl-main .grid > .mx-kpi:nth-child(4n + 2),
+html:has(.accounts-route) .wl-main .tn-kpis > :nth-child(4n + 2),
+html:has(.accounts-route) .wl-main .cd-sum > :nth-child(4n + 2),
+html:has(.accounts-route) .wl-main .tn-dcards > :nth-child(4n + 2) {
+  --c: var(--wl-c2);
+}
+html:has(.accounts-route) .wl-main .grid > .bg-surface:nth-child(4n + 3),
+html:has(.accounts-route) .wl-main .grid > .mx-kpi:nth-child(4n + 3),
+html:has(.accounts-route) .wl-main .tn-kpis > :nth-child(4n + 3),
+html:has(.accounts-route) .wl-main .cd-sum > :nth-child(4n + 3),
+html:has(.accounts-route) .wl-main .tn-dcards > :nth-child(4n + 3) {
+  --c: var(--wl-c3);
+}
+html:has(.accounts-route) .wl-main .grid > .bg-surface:nth-child(4n + 4),
+html:has(.accounts-route) .wl-main .grid > .mx-kpi:nth-child(4n + 4),
+html:has(.accounts-route) .wl-main .tn-kpis > :nth-child(4n + 4),
+html:has(.accounts-route) .wl-main .cd-sum > :nth-child(4n + 4),
+html:has(.accounts-route) .wl-main .tn-dcards > :nth-child(4n + 4) {
+  --c: var(--wl-c4);
+}
+@media screen {
+  html:has(.accounts-route) .wl-main .grid:has(> .wl-kpi) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.7rem), 1fr));
+  }
+}
+html:has(.accounts-route) .wl-main .wl-kpi {
+  container-type: inline-size;
+  padding: 20px clamp(14px, 5% - 2px, 20px) 18px !important;
+}
+html:has(.accounts-route) .wl-main .wl-kico {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: color-mix(in srgb, var(--c) 13%, transparent);
+  color: var(--c);
+}
+html:has(.accounts-route) .wl-main .wl-kval {
+  /* Size the full amount to the card, reserving space for 00,000,000.00. */
+  font-size: min(clamp(1.45rem, 2.2vw, 1.85rem), calc(160cqi / var(--value-chars)));
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--c);
+  white-space: nowrap;
+}
+html:has(.accounts-route) .wl-main .wl-kval.text-crit {
+  color: rgb(var(--crit));
+}
+html:has(.accounts-route) .wl-main .wl-kval.text-warn {
+  color: rgb(var(--warn));
+}
+html:has(.accounts-route) .wl-main .wl-kval.text-ok {
+  color: rgb(var(--ok));
+}
+html:has(.accounts-route) .wl-main h2.font-display,
+html:has(.accounts-route) .wl-main .mx-head h2 {
+  font-size: 1.3rem !important;
+  font-weight: 700 !important;
+  color: var(--wl-c1);
+}
+html:has(.accounts-route) .wl-main h3.font-display {
+  font-weight: 700;
+}
+html:has(.accounts-route) .wl-main thead {
+  background: color-mix(in srgb, var(--wl-c1) 7%, transparent);
+}
+html:has(.accounts-route) .wl-main .cd-s b,
+html:has(.accounts-route) .wl-main .tn-kpi-v,
+html:has(.accounts-route) .wl-main .tn-dcard-v {
+  font-family: 'Readex Pro Variable', 'IBM Plex Sans Arabic', sans-serif;
+  color: var(--c);
+}
+@media print {
+  html:has(.accounts-route) .wl-main .bg-surface.border.rounded-lg {
+    box-shadow: none !important;
+  }
+}
+html:has(.accounts-route) .wl-menu {
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+}
+html:has(.accounts-route) .wl-nav .wl-tool {
+  padding-inline: 8px;
+}
+html:has(.accounts-route) .wl-go {
+  padding: 8px;
+  text-align: center;
+}
+html:has(.accounts-route) .wl-go svg {
+  flex: none;
+}
+html:has(.accounts-route) .wl-plate,
+html:has(.accounts-route) .wl-stat {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html:has(.accounts-route) .wl-main [id^='xf-'] {
+  scroll-margin-top: 145px;
+}
+@media (max-width: 365px) {
+  html:has(.accounts-route) .wl-mark {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  html:has(.accounts-route) .wl-ext {
+    flex: 1;
+    min-width: 0;
+  }
+  html:has(.accounts-route) .wl-ext a,
+  html:has(.accounts-route) .wl-nav .wl-lang,
+  html:has(.accounts-route) .wl-nav .wl-tool {
+    padding-inline: 5px;
+  }
+  html:has(.accounts-route) .wl-float {
+    inset-inline-end: 8px;
+  }
+  html:has(.accounts-route) .wl-float .wl-h,
+  html:has(.accounts-route) .wl-float button {
+    padding-inline: 10px;
+  }
+  html:has(.accounts-route) .wl-row {
+    gap: 6px;
+  }
+}
+@media screen {
+  html:has(.accounts-route) .accounts-route:has(.wl-float) .wsh-foot {
+    padding-bottom: 90px !important;
+  }
+}

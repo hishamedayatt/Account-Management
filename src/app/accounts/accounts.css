@@ -43,6 +43,14 @@ html:has(.accounts-route) .font-display {
   letter-spacing: 0;
 }
 
+@media screen {
+  .accounts-route select,
+  .accounts-route [role='dialog'] form :is(input, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 /* modern cards */
 html:has(.accounts-route) .rounded-lg {
   border-radius: 16px;
@@ -70,71 +78,10 @@ html:has(.accounts-route) thead .text-xs {
   letter-spacing: 0.01em;
 }
 
-/* page frame */
-html:has(.accounts-route) .wsh-page {
-  position: relative;
-  width: 100%;
-  min-height: 100dvh;
-  margin: 0 !important;
-  border: none;
-  border-radius: 0;
-  background: rgb(var(--surface) / 0.45);
-}
-
 html:has(.accounts-route) .wsh-page::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 5px;
-  border-radius: 0;
-  background: linear-gradient(90deg, #2a337e 0%, #4a56b8 55%, #842d0f 100%);
-}
-
-@media (max-width: 640px) {
-  html:has(.accounts-route) .wsh-page {
-    margin: 0 !important;
-    border-radius: 0;
-  }
-
-  html:has(.accounts-route) .wsh-page::before {
-    border-radius: 0;
-  }
-}
-
-/* header logo */
-html:has(.accounts-route) .wsh-hlogo {
-  display: inline-flex;
-  align-items: center;
-  height: 68px;
-  padding: 6px 14px;
-  background: #fff;
-  border-radius: 16px;
-  border: 1px solid rgb(var(--line));
-  box-shadow: 0 6px 18px -10px rgb(42 51 126/0.45);
-  flex: 0 0 auto;
-}
-
-html:has(.accounts-route) .wsh-hlogo img {
-  height: 100%;
-  width: auto;
-  display: block;
-}
-
-html:has(.accounts-route) .wsh-hsep {
-  width: 1px;
-  align-self: stretch;
-  background: linear-gradient(rgb(var(--line) / 0), rgb(var(--line)), rgb(var(--line) / 0));
-}
-
-@media (max-width: 640px) {
-  html:has(.accounts-route) .wsh-hlogo {
-    height: 52px;
-    padding: 4px 10px;
-  }
-
-  html:has(.accounts-route) .wsh-hsep {
-    display: none;
-  }
 }
 
 /* emblem on every section title */
@@ -189,7 +136,7 @@ html:has(.accounts-route) .wsh-foot {
   justify-content: center;
   gap: 10px;
   color: rgb(var(--muted));
-  font-size: 15px;
+  font-size: 0.88rem;
   font-weight: 600;
 }
 
@@ -225,7 +172,7 @@ html:has(.accounts-route) .wsh-pfoot {
     --ink: 0 0 0;
     --muted: 34 34 34;
     --line: 205 211 230;
-    --accent: 42 51 126;
+    --accent: 40 58 104;
     --onaccent: 255 255 255;
     --crit: 192 38 38;
     --warn: 201 104 10;
@@ -314,7 +261,7 @@ html:has(.accounts-route) .tn-dept {
   align-items: center;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 0.7rem;
   font-weight: 600;
   white-space: nowrap;
   line-height: 1.5;
@@ -365,7 +312,7 @@ html:has(.accounts-route) .tn-seg button {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  font-size: 13px;
+  font-size: 0.76rem;
   color: rgb(var(--muted));
   border: 0;
   background: transparent;
@@ -399,7 +346,7 @@ html:has(.accounts-route) .tn-opt:focus-visible {
 
 html:has(.accounts-route) .tn-seg-lg button {
   padding: 9px 16px;
-  font-size: 14px;
+  font-size: 0.82rem;
 }
 
 html:has(.accounts-route) .tn-cnt {
@@ -408,7 +355,7 @@ html:has(.accounts-route) .tn-cnt {
   padding: 0 6px;
   border-radius: 999px;
   background: rgb(var(--ink) / 0.07);
-  font-size: 11.5px;
+  font-size: 0.7rem;
   font-weight: 600;
   text-align: center;
 }
@@ -423,7 +370,7 @@ html:has(.accounts-route) .tn-alert {
   background: rgb(var(--crit) / 0.08);
   color: rgb(var(--crit));
   border: 1px solid rgb(var(--crit) / 0.25);
-  font-size: 13.5px;
+  font-size: 0.79rem;
 }
 
 html:has(.accounts-route) .tn-dcards {
@@ -468,20 +415,20 @@ html:has(.accounts-route) .tn-dcard.on {
 }
 
 html:has(.accounts-route) .tn-dcard-v {
-  font-size: 20px;
+  font-size: 1.18rem;
   font-weight: 700;
   color: rgb(var(--ink));
   line-height: 1.1;
 }
 
 html:has(.accounts-route) .tn-dcard-v small {
-  font-size: 12px;
+  font-size: 0.71rem;
   font-weight: 500;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .tn-dcard-s {
-  font-size: 11.5px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
 }
 
@@ -521,13 +468,13 @@ html:has(.accounts-route) .tn-kpi.on {
 }
 
 html:has(.accounts-route) .tn-kpi-l {
-  font-size: 12px;
+  font-size: 0.71rem;
   color: rgb(var(--muted));
   font-weight: 500;
 }
 
 html:has(.accounts-route) .tn-kpi-v {
-  font-size: 21px;
+  font-size: 1.24rem;
   font-weight: 700;
   color: rgb(var(--ink));
   line-height: 1.2;
@@ -542,7 +489,7 @@ html:has(.accounts-route) .tn-kpi-v.text-warn {
 }
 
 html:has(.accounts-route) .tn-kpi-s {
-  font-size: 11.5px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
 }
 
@@ -624,7 +571,7 @@ html:has(.accounts-route) .tn-chip {
   border-radius: 999px;
   border: 1px solid rgb(var(--line));
   background: rgb(var(--surface));
-  font-size: 12.5px;
+  font-size: 0.74rem;
   color: rgb(var(--ink));
   cursor: pointer;
 }
@@ -702,7 +649,7 @@ html:has(.accounts-route) .tn-pill {
   align-items: center;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: 0.7rem;
   font-weight: 600;
   white-space: nowrap;
   margin-inline-end: 4px;
@@ -721,7 +668,7 @@ html:has(.accounts-route) .tn-det {
   border-radius: 12px;
   background: rgb(var(--surface));
   border: 1px solid rgb(var(--line));
-  font-size: 13px;
+  font-size: 0.76rem;
 }
 
 @media (max-width: 700px) {
@@ -731,7 +678,7 @@ html:has(.accounts-route) .tn-det {
 }
 
 html:has(.accounts-route) .tn-k {
-  font-size: 11.5px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
   margin-top: 8px;
 }
@@ -770,7 +717,7 @@ html:has(.accounts-route) .tn-opt.on {
 
 html:has(.accounts-route) .tn-sug {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 0.71rem;
   color: rgb(var(--accent));
   background: none;
   border: 0;
@@ -792,7 +739,7 @@ html:has(.accounts-route) .tn-testbar {
   padding: 7px 14px;
   background: #b45309;
   color: #fff;
-  font-size: 13px;
+  font-size: 0.76rem;
   font-weight: 600;
   text-align: center;
 }
@@ -805,7 +752,7 @@ html:has(.accounts-route) .tn-bk {
 }
 
 html:has(.accounts-route) .tn-bno {
-  font-size: 10.5px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
   font-family: ui-monospace, monospace;
 }
@@ -821,7 +768,7 @@ html:has(.accounts-route) .tn-formsec-t {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 0.76rem;
   font-weight: 600;
   margin-bottom: 10px;
   color: rgb(var(--ink));
@@ -840,7 +787,7 @@ html:has(.accounts-route) .tn-glink {
   align-items: center;
   gap: 4px;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 0.7rem;
   color: rgb(var(--accent));
   background: none;
   border: 0;
@@ -856,15 +803,9 @@ html:has(.accounts-route) .tn-glink:hover {
 /* live repayment countdown */
 html:has(.accounts-route) .cd-sum {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 10px;
   padding: 14px 16px 0;
-}
-
-@media (max-width: 900px) {
-  html:has(.accounts-route) .cd-sum {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 html:has(.accounts-route) .cd-s {
@@ -879,18 +820,18 @@ html:has(.accounts-route) .cd-s {
 }
 
 html:has(.accounts-route) .cd-s span {
-  font-size: 12px;
+  font-size: 0.71rem;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .cd-s b {
-  font-size: 19px;
+  font-size: 1.12rem;
   font-weight: 800;
   color: rgb(var(--ink));
 }
 
 html:has(.accounts-route) .cd-s small {
-  font-size: 11.5px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
   white-space: nowrap;
   overflow: hidden;
@@ -929,7 +870,7 @@ html:has(.accounts-route) .cd-chip {
   border-radius: 999px;
   border: 1px solid rgb(var(--line));
   background: rgb(var(--surface));
-  font-size: 12.5px;
+  font-size: 0.74rem;
   color: rgb(var(--ink));
   cursor: pointer;
 }
@@ -952,7 +893,7 @@ html:has(.accounts-route) .cd-cnt {
   padding: 0 6px;
   border-radius: 999px;
   background: rgb(var(--ink) / 0.07);
-  font-size: 11px;
+  font-size: 0.7rem;
   font-weight: 700;
   text-align: center;
 }
@@ -964,7 +905,7 @@ html:has(.accounts-route) .cd-sel {
 
 html:has(.accounts-route) .cd-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 14px;
   padding: 16px;
 }
@@ -1001,7 +942,7 @@ html:has(.accounts-route) .cd-lab {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: 0.71rem;
   font-weight: 700;
   color: rgb(var(--muted));
 }
@@ -1033,7 +974,7 @@ html:has(.accounts-route) .cd-crit .cd-lab .cd-dot {
 
 html:has(.accounts-route) .cd-boxes {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(2.8rem, 1fr));
   gap: 6px;
 }
 
@@ -1049,7 +990,7 @@ html:has(.accounts-route) .cd-box {
 }
 
 html:has(.accounts-route) .cd-n {
-  font-size: 23px;
+  font-size: 1.35rem;
   font-weight: 800;
   line-height: 1.15;
   color: rgb(var(--tc));
@@ -1058,27 +999,27 @@ html:has(.accounts-route) .cd-n {
 }
 
 html:has(.accounts-route) .cd-u {
-  font-size: 10.5px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .cd-ref {
   align-self: flex-end;
-  font-size: 11.5px;
+  font-size: 0.7rem;
   font-weight: 700;
   color: rgb(var(--muted));
   font-family: ui-monospace, monospace;
 }
 
 html:has(.accounts-route) .cd-ttl {
-  font-size: 16.5px;
+  font-size: 0.97rem;
   font-weight: 800;
   line-height: 1.45;
   color: rgb(var(--ink));
 }
 
 html:has(.accounts-route) .cd-sub {
-  font-size: 12.5px;
+  font-size: 0.74rem;
   color: rgb(var(--muted));
   margin-top: -6px;
 }
@@ -1101,7 +1042,7 @@ html:has(.accounts-route) .cd-ring-v {
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 12.5px;
+  font-size: 0.74rem;
   font-weight: 800;
   color: rgb(var(--ink));
 }
@@ -1119,7 +1060,7 @@ html:has(.accounts-route) .cd-row {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.71rem;
   color: rgb(var(--muted));
 }
 
@@ -1163,7 +1104,7 @@ html:has(.accounts-route) .cd-due {
 }
 
 html:has(.accounts-route) .cd-note {
-  font-size: 11px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
 }
 
@@ -1183,12 +1124,12 @@ html:has(.accounts-route) .cd-k {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 0.7rem;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .cd-v {
-  font-size: 13px;
+  font-size: 0.76rem;
   font-weight: 700;
   color: rgb(var(--ink));
   margin-top: 2px;
@@ -1203,6 +1144,7 @@ html:has(.accounts-route) .cd-bk {
 
 html:has(.accounts-route) .cd-amt {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -1210,12 +1152,12 @@ html:has(.accounts-route) .cd-amt {
   border-radius: 12px;
   background: rgb(var(--surface2) / 0.7);
   border: 1px solid rgb(var(--line));
-  font-size: 12.5px;
+  font-size: 0.74rem;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .cd-amt b {
-  font-size: 17px;
+  font-size: 1rem;
   font-weight: 800;
   color: rgb(var(--ink));
 }
@@ -1232,7 +1174,7 @@ html:has(.accounts-route) .cd-btn {
   background: #2a2f6b;
   color: #fff;
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 0.79rem;
   cursor: pointer;
 }
 
@@ -1277,24 +1219,24 @@ html:has(.accounts-route) .al-main {
 
 html:has(.accounts-route) .al-t {
   font-weight: 700;
-  font-size: 14px;
+  font-size: 0.82rem;
   color: rgb(var(--ink));
 }
 
 html:has(.accounts-route) .al-s {
-  font-size: 12px;
+  font-size: 0.71rem;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .al-amt {
   text-align: end;
   font-weight: 800;
-  font-size: 14.5px;
+  font-size: 0.85rem;
   color: rgb(var(--ink));
 }
 
 html:has(.accounts-route) .al-d {
-  font-size: 11.5px;
+  font-size: 0.7rem;
   font-weight: 600;
   color: rgb(var(--tc));
 }
@@ -1309,7 +1251,7 @@ html:has(.accounts-route) .al-btn {
   background: #2a2f6b;
   color: #fff;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 0.76rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -1333,7 +1275,7 @@ html:has(.accounts-route) .al-sent {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.71rem;
   font-weight: 600;
   color: rgb(var(--ok));
   white-space: nowrap;
@@ -1344,7 +1286,7 @@ html:has(.accounts-route) .al-lnk {
   background: none;
   padding: 0;
   color: rgb(var(--accent));
-  font-size: 12px;
+  font-size: 0.71rem;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1358,7 +1300,7 @@ html:has(.accounts-route) .al-msg {
   margin: 12px 16px 0;
   padding: 9px 13px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 0.76rem;
 }
 
 html:has(.accounts-route) .al-ok {
@@ -1400,7 +1342,7 @@ html:has(.accounts-route) .al-f {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 0.74rem;
   color: rgb(var(--muted));
 }
 
@@ -1413,7 +1355,7 @@ html:has(.accounts-route) .al-chk {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 13px;
+  font-size: 0.76rem;
   color: rgb(var(--ink));
 }
 
@@ -1442,7 +1384,7 @@ html:has(.accounts-route) .app-hint {
 }
 
 html:has(.accounts-route) .app-hint-ic {
-  font-size: 26px;
+  font-size: 1.53rem;
   line-height: 1;
 }
 
@@ -1451,12 +1393,12 @@ html:has(.accounts-route) .app-hint-tx {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 12.5px;
+  font-size: 0.74rem;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .app-hint-tx b {
-  font-size: 14px;
+  font-size: 0.82rem;
   color: rgb(var(--ink));
 }
 
@@ -1464,72 +1406,19 @@ html:has(.accounts-route) .app-hint-x {
   border: 0;
   background: none;
   color: rgb(var(--muted));
-  font-size: 16px;
+  font-size: 0.94rem;
   padding: 6px;
   cursor: pointer;
 }
 
 @media (max-width: 768px) {
-  html:has(.accounts-route) body {
-    padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px));
-  }
-
-  html:has(.accounts-route) nav.app-tabs {
-    position: fixed !important;
-    top: auto !important;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    margin: 0 !important;
-    z-index: 40;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-    border-bottom: 0 !important;
-    border-top: 1px solid rgb(var(--line));
-    background: rgb(var(--surface) / 0.96) !important;
-    box-shadow: 0 -8px 24px -12px rgb(17 22 46/0.25);
-  }
-
-  html:has(.accounts-route) nav.app-tabs>div {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2px !important;
-    overflow: visible !important;
-  }
-
-  html:has(.accounts-route) nav.app-tabs button {
-    position: relative;
-    flex-direction: column;
-    gap: 3px !important;
-    height: auto !important;
-    min-height: 52px;
-    padding: 6px 2px !important;
-    border-radius: 12px !important;
-    font-size: 10.5px !important;
-    line-height: 1.2;
-    white-space: normal !important;
-    text-align: center;
-  }
-
-  html:has(.accounts-route) nav.app-tabs button>span {
-    position: absolute;
-    top: 2px;
-    inset-inline-end: 6px;
-    font-size: 9.5px !important;
-    padding: 0 5px !important;
-  }
-
-  html:has(.accounts-route) nav.app-tabs button svg {
-    width: 21px;
-    height: 21px;
-  }
-
   html:has(.accounts-route) .cd-cards {
     grid-template-columns: 1fr;
     padding: 12px;
   }
 
   html:has(.accounts-route) .cd-n {
-    font-size: 21px;
+    font-size: 1.24rem;
   }
 
   html:has(.accounts-route) .cd-sum {
@@ -1549,7 +1438,6 @@ html:has(.accounts-route) .app-hint-x {
 
 @media print {
 
-  html:has(.accounts-route) nav.app-tabs,
   html:has(.accounts-route) .app-hint {
     display: none;
   }
@@ -1567,7 +1455,7 @@ html:has(.accounts-route) .hub-back {
   border: 1px solid rgb(var(--line));
   background: rgb(var(--surface));
   color: rgb(var(--accent));
-  font-size: 13px;
+  font-size: 0.76rem;
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
@@ -1599,7 +1487,7 @@ html:has(.accounts-route) .wsh-page[data-readonly='true'] label:has(input[type='
   border-radius: 999px;
   background: rgb(var(--accent) / 0.1);
   color: rgb(var(--ink));
-  font-size: 13px;
+  font-size: 0.76rem;
   line-height: 1.4;
 }
 
@@ -1625,7 +1513,7 @@ html:has(.accounts-route) .wsh-page[data-readonly='true'] label:has(input[type='
 }
 
 html:has(.accounts-route) {
-  --bg: 243 245 251;
+  --bg: 241 242 246;
   --surface: 255 255 255;
   --surface2: 235 238 247;
   --ink: 0 0 0;
@@ -1681,7 +1569,7 @@ html:has(.accounts-route) body {
 
 html:has(.accounts-route) body {
   font-family: Almarai, Cairo, 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', Tahoma, sans-serif;
-  font-size: 16px;
+  font-size: 0.94rem;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1775,7 +1663,7 @@ html:has(.accounts-route) .xf-btn {
   border-radius: 0.375rem;
   background: rgb(var(--surface));
   color: rgb(var(--muted));
-  font-size: 13px;
+  font-size: 0.76rem;
   line-height: 1;
   cursor: pointer;
   text-align: start;
@@ -1834,11 +1722,11 @@ html:has(.accounts-route) .xf-pop {
   border-radius: 0.6rem;
   box-shadow: 0 14px 40px -8px rgb(0 0 0/0.3);
   overflow: hidden;
-  font-size: 15px;
+  font-size: 0.88rem;
 }
 
 html:has(.accounts-route) .xf-pt {
-  font-size: 13px;
+  font-size: 0.76rem;
   font-weight: 600;
   color: rgb(var(--muted));
   padding: 0 0.15rem;
@@ -1860,7 +1748,7 @@ html:has(.accounts-route) .xf-in {
   background: rgb(var(--bg));
   color: rgb(var(--ink));
   padding: 0 0.55rem;
-  font-size: 15px;
+  font-size: 0.88rem;
 }
 
 html:has(.accounts-route) .xf-in:focus {
@@ -1871,7 +1759,7 @@ html:has(.accounts-route) .xf-in:focus {
 
 html:has(.accounts-route) .xf-acts {
   justify-content: space-between;
-  font-size: 14px;
+  font-size: 0.82rem;
   padding: 0 0.15rem;
 }
 
@@ -1881,7 +1769,7 @@ html:has(.accounts-route) .xf-link {
   padding: 0;
   color: rgb(var(--accent));
   cursor: pointer;
-  font-size: 14px;
+  font-size: 0.82rem;
 }
 
 html:has(.accounts-route) .xf-link:hover {
@@ -1926,7 +1814,7 @@ html:has(.accounts-route) .xf-optb {
   color: inherit;
   text-align: start;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 0.88rem;
 }
 
 html:has(.accounts-route) .xf-cb {
@@ -1946,7 +1834,7 @@ html:has(.accounts-route) .xf-cb.on {
 }
 
 html:has(.accounts-route) .xf-cnt {
-  font-size: 13px;
+  font-size: 0.76rem;
   color: rgb(var(--muted));
 }
 
@@ -1955,7 +1843,7 @@ html:has(.accounts-route) .xf-only {
   background: none;
   border: 0;
   color: rgb(var(--accent));
-  font-size: 13px;
+  font-size: 0.76rem;
   padding: 0.2rem 0.45rem;
   cursor: pointer;
 }
@@ -1975,7 +1863,7 @@ html:has(.accounts-route) .xf-emp {
   padding: 1rem;
   text-align: center;
   color: rgb(var(--muted));
-  font-size: 14px;
+  font-size: 0.82rem;
 }
 
 html:has(.accounts-route) .xf-grid2 {
@@ -1988,12 +1876,12 @@ html:has(.accounts-route) .xf-lab {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 13px;
+  font-size: 0.76rem;
   color: rgb(var(--muted));
 }
 
 html:has(.accounts-route) .xf-hint {
-  font-size: 13px;
+  font-size: 0.76rem;
   color: rgb(var(--muted));
   line-height: 1.6;
 }
@@ -2024,12 +1912,12 @@ html:has(.accounts-route) .xf-tgl {
   padding: 0.2rem 0;
   color: rgb(var(--ink));
   font-weight: 600;
-  font-size: 15px;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 
 html:has(.accounts-route) .xf-badge {
-  font-size: 13px;
+  font-size: 0.76rem;
   border-radius: 999px;
   padding: 0.1rem 0.5rem;
   background: rgb(var(--accent) / 0.12);
@@ -2038,7 +1926,7 @@ html:has(.accounts-route) .xf-badge {
 }
 
 html:has(.accounts-route) .xf-small {
-  font-size: 14px;
+  font-size: 0.82rem;
   color: rgb(var(--muted));
 }
 
@@ -2049,7 +1937,7 @@ html:has(.accounts-route) .xf-sel {
   background: rgb(var(--surface));
   color: rgb(var(--ink));
   padding: 0 0.5rem;
-  font-size: 14px;
+  font-size: 0.82rem;
   max-width: 13rem;
 }
 
@@ -2063,7 +1951,7 @@ html:has(.accounts-route) .xf-b {
   border-radius: 0.375rem;
   background: rgb(var(--surface));
   color: rgb(var(--ink));
-  font-size: 14px;
+  font-size: 0.82rem;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -2108,7 +1996,7 @@ html:has(.accounts-route) .xf-stat {
 }
 
 html:has(.accounts-route) .xf-sl {
-  font-size: 13px;
+  font-size: 0.76rem;
   color: rgb(var(--muted));
   white-space: nowrap;
   overflow: hidden;
@@ -2117,7 +2005,7 @@ html:has(.accounts-route) .xf-sl {
 
 html:has(.accounts-route) .xf-sv {
   font-weight: 600;
-  font-size: 16px;
+  font-size: 0.94rem;
   font-family: Almarai, Cairo, 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', Tahoma, sans-serif;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2135,7 +2023,7 @@ html:has(.accounts-route) .xf-chip {
   align-items: center;
   gap: 0.3rem;
   max-width: 100%;
-  font-size: 13.5px;
+  font-size: 0.79rem;
   border-radius: 999px;
   padding: 0.15rem 0.25rem 0.15rem 0.6rem;
   background: rgb(var(--accent) / 0.1);
@@ -2170,7 +2058,7 @@ html:has(.accounts-route) .xf-bar {
   color: inherit;
   text-align: start;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 0.82rem;
 }
 
 @media (max-width: 640px) {
@@ -2220,7 +2108,7 @@ html:has(.accounts-route) .xf-bar.on .xf-fill {
 html:has(.accounts-route) .xf-bv {
   white-space: nowrap;
   text-align: end;
-  font-size: 14px;
+  font-size: 0.82rem;
 }
 
 html:has(.accounts-route) .xf-due {
@@ -2258,7 +2146,7 @@ html:has(.accounts-route) .mx-btn {
   border: 1px solid rgb(var(--line));
   background: rgb(var(--surface));
   color: rgb(var(--ink));
-  font-size: 15px;
+  font-size: 0.88rem;
   cursor: pointer;
 }
 
@@ -2268,26 +2156,12 @@ html:has(.accounts-route) .mx-btn:hover {
 
 html:has(.accounts-route) .mx-kpis {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: 12px;
 }
 
-@media (max-width: 480px) {
-  html:has(.accounts-route) .mx-kpis {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  html:has(.accounts-route) .mx-kpi {
-    padding: 10px 12px;
-  }
-
-  html:has(.accounts-route) .mx-kpi-v {
-    font-size: 1.05rem;
-  }
-}
-
 html:has(.accounts-route) .mx-kpi {
+  container-type: inline-size;
   background: rgb(var(--surface));
   border: 1px solid rgb(var(--line));
   border-radius: 8px;
@@ -2303,16 +2177,16 @@ html:has(.accounts-route) .mx-kpi-l {
   align-items: center;
   gap: 6px;
   color: rgb(var(--muted));
-  font-size: 14px;
+  font-size: 0.82rem;
   font-weight: 500;
 }
 
 html:has(.accounts-route) .mx-kpi-v {
-  font-size: 1.3rem;
+  font-size: min(1.3rem, 12cqi);
   font-weight: 600;
   line-height: 1.2;
   color: rgb(var(--ink));
-  word-break: break-all;
+  white-space: nowrap;
 }
 
 html:has(.accounts-route) .mx-kpi-v.text-crit {
@@ -2324,7 +2198,7 @@ html:has(.accounts-route) .mx-kpi-v.text-warn {
 }
 
 html:has(.accounts-route) .mx-kpi-s {
-  font-size: 14px;
+  font-size: 0.82rem;
   color: rgb(var(--muted));
 }
 
@@ -2347,7 +2221,7 @@ html:has(.accounts-route) .mx-bchip {
   background: rgb(var(--surface));
   color: rgb(var(--ink));
   cursor: pointer;
-  font-size: 15px;
+  font-size: 0.88rem;
 }
 
 html:has(.accounts-route) .mx-bchip:hover {
@@ -2369,7 +2243,7 @@ html:has(.accounts-route) .mx-bchip-c {
   padding: 0 6px;
   border-radius: 999px;
   background: rgb(var(--surface2));
-  font-size: 14px;
+  font-size: 0.82rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2420,7 +2294,7 @@ html:has(.accounts-route) .mx-logo-md {
 html:has(.accounts-route) .mx-logo-txt {
   color: #334;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 1rem;
 }
 
 html:has(.accounts-route) .mx-logo-xs {
@@ -2431,7 +2305,7 @@ html:has(.accounts-route) .mx-logo-xs {
 }
 
 html:has(.accounts-route) .mx-logo-xs .mx-logo-txt {
-  font-size: 14px;
+  font-size: 0.82rem;
 }
 
 html:has(.accounts-route) .acc-lchip {
@@ -2506,7 +2380,7 @@ html:has(.accounts-route) .g-fit td {
 }
 
 html:has(.accounts-route) .g-fit .g-num {
-  word-break: break-all;
+  white-space: nowrap;
   min-width: 7.5rem;
 }
 
@@ -2576,7 +2450,7 @@ html:has(.accounts-route) .ent-logo-lg {
 html:has(.accounts-route) .ent-logo-card {
   height: 44px;
   min-width: 44px;
-  max-width: 200px;
+  max-width: min(40%, 200px);
   padding: 3px 6px;
 }
 
@@ -2600,7 +2474,7 @@ html:has(.accounts-route) .ent-cell>.ent-logo {
 }
 
 html:has(.accounts-route) .acc-lchip-c {
-  font-size: 13px;
+  font-size: 0.76rem;
   font-weight: 600;
   color: rgb(var(--muted));
 }
@@ -2618,14 +2492,14 @@ html:has(.accounts-route) .mx-seg {
   overflow-x: auto;
   border: 1px solid rgb(var(--line));
   border-radius: 8px;
-  overflow: hidden;
+  overflow-y: hidden;
   background: rgb(var(--surface));
 }
 
 html:has(.accounts-route) .mx-seg button {
   height: 34px;
   padding: 0 12px;
-  font-size: 15px;
+  font-size: 0.88rem;
   color: rgb(var(--muted));
   background: transparent;
   border: 0;
@@ -2645,6 +2519,7 @@ html:has(.accounts-route) .mx-seg button.on {
 
 html:has(.accounts-route) .mx-search {
   flex: 1 1 220px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2664,7 +2539,7 @@ html:has(.accounts-route) .mx-search input {
   background: transparent;
   color: rgb(var(--ink));
   font: inherit;
-  font-size: 15px;
+  font-size: 0.88rem;
 }
 
 html:has(.accounts-route) .mx-bank {
@@ -2691,7 +2566,7 @@ html:has(.accounts-route) .mx-bank-t {
 html:has(.accounts-route) .mx-bank-t h3 {
   margin: 0;
   font-weight: 600;
-  font-size: 17px;
+  font-size: 1rem;
   color: rgb(var(--ink));
 }
 
@@ -2699,7 +2574,7 @@ html:has(.accounts-route) .mx-bank-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 14px;
-  font-size: 14px;
+  font-size: 0.82rem;
   color: rgb(var(--muted));
   margin-top: 4px;
 }
@@ -2724,7 +2599,7 @@ html:has(.accounts-route) .mx-bank-totv {
 
 html:has(.accounts-route) .mx-months {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
   gap: 8px;
   padding: 10px 16px 12px;
   border-bottom: 1px solid rgb(var(--line));
@@ -2736,13 +2611,13 @@ html:has(.accounts-route) .mx-mcol {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  font-size: 13px;
+  font-size: 0.76rem;
   color: rgb(var(--muted));
   min-width: 0;
 }
 
 html:has(.accounts-route) .mx-mcol small {
-  font-size: 12.5px;
+  font-size: 0.74rem;
   color: rgb(var(--ink));
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -2780,11 +2655,11 @@ html:has(.accounts-route) .mx-table {
   width: 100%;
   min-width: 820px;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 0.88rem;
 }
 
 html:has(.accounts-route) .mx-table th {
-  font-size: 14px;
+  font-size: 0.82rem;
   font-weight: 500;
   color: rgb(var(--muted));
   text-align: start;
@@ -2814,7 +2689,7 @@ html:has(.accounts-route) .mx-table tbody tr:hover {
 }
 
 html:has(.accounts-route) .mx-day {
-  width: 54px;
+  width: 4.6rem;
   border-radius: 8px;
   padding: 4px 0;
   display: flex;
@@ -2826,15 +2701,15 @@ html:has(.accounts-route) .mx-day {
 }
 
 html:has(.accounts-route) .mx-day b {
-  font-size: 17px;
+  font-size: 1rem;
 }
 
 html:has(.accounts-route) .mx-day span {
-  font-size: 13px;
+  font-size: 0.76rem;
 }
 
 html:has(.accounts-route) .mx-day small {
-  font-size: 12px;
+  font-size: 0.71rem;
   color: rgb(var(--muted));
 }
 
@@ -2874,7 +2749,7 @@ html:has(.accounts-route) .mx-left.text-muted {
 
 html:has(.accounts-route) .mx-kind {
   display: inline-block;
-  font-size: 13px;
+  font-size: 0.76rem;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -2891,7 +2766,7 @@ html:has(.accounts-route) .mx-kind.guar {
 }
 
 html:has(.accounts-route) .mx-sub {
-  font-size: 13.5px;
+  font-size: 0.79rem;
   color: rgb(var(--muted));
   margin-top: 2px;
 }
@@ -2902,7 +2777,7 @@ html:has(.accounts-route) .mx-ben {
 
 html:has(.accounts-route) .mx-empty {
   padding: 18px 16px;
-  font-size: 15px;
+  font-size: 0.88rem;
   color: rgb(var(--muted));
 }
 

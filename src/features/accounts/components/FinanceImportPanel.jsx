@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Notice } from '@/components/Notice';
+import { useToast } from '@/components/Toast';
 import { jsonImportFile } from '@/lib/formValidation';
 import { MAX_FINANCE_IMPORT_BYTES, parseFinanceImport } from '../data/financeImport';
 
@@ -9,6 +9,7 @@ const financeBackup = jsonImportFile(MAX_FINANCE_IMPORT_BYTES);
 
 export function FinanceImportPanel({ onImported }) {
   const errorId = useId();
+  const toast = useToast();
   const [backup, setBackup] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -29,6 +30,7 @@ export function FinanceImportPanel({ onImported }) {
       setBackup({ file, counts, total: rows.length, warnings });
     } catch (err) {
       setError(err.message);
+      toast.error(err.message);
     } finally {
       setBusy(false);
     }
@@ -46,9 +48,12 @@ export function FinanceImportPanel({ onImported }) {
       if (!response.ok) throw new Error(message.error || 'Finance import failed.');
       setResult(message);
       setBackup(null);
+      toast.success(`Finance imported: ${message.added ?? 0} added, ${message.skipped ?? 0} skipped`);
       if (onImported) onImported(message);
     } catch (err) {
-      setError(err.message || 'Could not confirm the import. You can safely retry this file.');
+      const msg = err.message || 'Could not confirm the import. You can safely retry this file.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setBusy(false);
     }
@@ -71,7 +76,6 @@ export function FinanceImportPanel({ onImported }) {
           aria-invalid={Boolean(error) || undefined} aria-describedby={error ? errorId : undefined}
           className="mt-1 block max-w-full rounded-lg border border-slate-300 p-2 text-sm" />
       </label>
-      {error && <Notice id={errorId} tone="error" lang="ar" onDismiss={() => setError('')}>{error}</Notice>}
       {backup && <div dir="ltr" className="space-y-3 text-sm text-start">
         <p><strong>{backup.total}</strong> records in <bdi>{backup.file.name}</bdi></p>
         <dl className="flex flex-wrap gap-x-5 gap-y-1">
@@ -85,10 +89,6 @@ export function FinanceImportPanel({ onImported }) {
           {busy ? 'جارٍ الاستيراد · Importing…' : 'تأكيد الاستيراد · Confirm import'}
         </button>
       </div>}
-      {result && <Notice tone="success" lang="ar" onDismiss={() => setResult(null)}>
-        تمت إضافة {result.added} وتجاوز {result.skipped} · Added {result.added}, skipped {result.skipped} existing.
-        {' '}<a href="/accounts" className="underline">فتح المالية · Open Finance</a>
-      </Notice>}
     </section>
   );
 }

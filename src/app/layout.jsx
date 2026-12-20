@@ -1,6 +1,7 @@
 import './globals.css';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { GlobalReadOnlyGuard } from '@/components/GlobalReadOnlyGuard';
+import { ToastProvider } from '@/components/Toast';
 import { PortalLanguageProvider } from '@/lib/i18n/usePortalLanguage';
 
 export const metadata = {
@@ -18,8 +19,10 @@ export default function RootLayout({ children }) {
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body>
         <PortalLanguageProvider>
-          {children}
-          <GlobalReadOnlyGuard />
+          <ToastProvider>
+            {children}
+            <GlobalReadOnlyGuard />
+          </ToastProvider>
         </PortalLanguageProvider>
         <SpeedInsights />
       </body>

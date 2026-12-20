@@ -1,3 +1,4 @@
+import { validateFinanceRecord } from '@/lib/financeRules';
 export const MAX_FINANCE_IMPORT_BYTES = 10 * 1024 * 1024;
 
 const collections = new Set(['accounts', 'liabilities', 'guarantees', 'invoices', 'projects', 'tenders', 'regsnap', 'alertlog', 'meta']);
@@ -52,8 +53,9 @@ export function parseFinanceImport(text) {
       if (!isObject(data)) throw new Error(`Expected an object for ${collection}/${id}.`);
       if (ids.has(id)) throw new Error(`Repeated ID in the file: ${collection}/${id}.`);
       validateFields(data, `${collection}/${id}`);
+      const normalized = validateFinanceRecord(collection, id, data);
       ids.add(id);
-      rows.push({ collection, docId: id, data });
+      rows.push({ collection, docId: id, data: normalized });
     }
     if (Array.isArray(records)) {
       for (const record of records) {

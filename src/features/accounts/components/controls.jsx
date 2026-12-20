@@ -186,21 +186,42 @@ function Confirm({ state: e, onClose: t }) {
   ) : null;
 }
 
-function Kpi({ icon: e, label: t, value: s, sub: o, tone: r = 'text-ink', children: c }) {
+function Kpi({ icon, label, value, sub, tone, children, onClick }) {
+  const lang = useLang();
+  const Tag = onClick ? 'button' : 'div';
+  const displayValue = typeof value === 'number' ? money(value) : String(value);
+  const highlight = tone && !['text-ink', 'text-accent'].includes(tone) ? tone : '';
   return (
-    <div className={'bg-surface border border-line rounded-lg p-4 flex flex-col gap-2 min-w-0'}>
-      <div className={'flex items-center gap-2 text-muted text-xs font-medium'}>
-        <Icon name={e} size={15} />
-        {t}
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={
+        'bg-surface border border-line rounded-lg wl-kpi p-4 flex flex-col gap-3 min-w-0' +
+        (onClick ? ' text-start hover:bg-surface2/40 group' : '')
+      }
+    >
+      <div className="flex items-center gap-3 w-full">
+        <span className="wl-kico">
+          <Icon name={icon} size={22} />
+        </span>
+        <span className="text-sm font-semibold text-ink leading-tight">{label}</span>
+        {onClick && (
+          <Icon
+            name={lang === 'ar' ? 'ArrowUpLeft' : 'ArrowUpRight'}
+            size={16}
+            className="ms-auto opacity-0 group-hover:opacity-100 transition-opacity text-muted"
+          />
+        )}
       </div>
       <div
-        className={`font-display text-xl xl:text-[1.35rem] font-semibold leading-tight break-all ${r}`}
+        className={'wl-kval wl-num ' + highlight}
+        style={{ '--value-chars': Math.max(13, displayValue.length) }}
       >
-        <N v={s} />
+        <N v={displayValue} />
       </div>
-      {o && <div className={'text-xs text-muted'}>{o}</div>}
-      {c}
-    </div>
+      {sub && <div className="text-xs text-muted pt-2 border-t border-line w-full">{sub}</div>}
+      {children}
+    </Tag>
   );
 }
 

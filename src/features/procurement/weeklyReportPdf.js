@@ -10,27 +10,35 @@ function pageSpans(content, pageHeight) {
   const bounds = content.getBoundingClientRect();
   const height = Math.ceil(bounds.height);
   const boundaries = new Set();
-  const addBoundary = (element) => boundaries.add(Math.floor(element.getBoundingClientRect().top - bounds.top));
+  const continuationHeaders = new Map();
+  const top = (element) => Math.floor(element.getBoundingClientRect().top - bounds.top);
 
   for (const section of content.children) {
     // Keep each heading with the first part of the section it introduces.
-    if (section.previousElementSibling?.tagName !== 'H3') addBoundary(section);
-    if (section.tagName !== 'TABLE') continue;
+    if (section.previousElementSibling?.tagName !== 'H3') boundaries.add(top(section));
+    const table = section.tagName === 'TABLE' ? section : section.querySelector(':scope > table');
+    if (!table?.tHead) continue;
 
-    const rows = [...section.tBodies].flatMap((body) => [...body.rows]);
+    const rows = [...table.tBodies].flatMap((body) => [...body.rows]);
+    if (rows.length < 2) continue;
+    const header = { start: top(table.tHead), height: top(rows[0]) - top(table.tHead) };
     for (let index = 1; index < rows.length; index++) {
       const previous = rows[index - 1];
-      if (!previous.querySelector('th[scope="rowgroup"]')) addBoundary(rows[index]);
+      if (previous.querySelector('th[scope="rowgroup"]')) continue;
+      const boundary = top(rows[index]);
+      boundaries.add(boundary);
+      continuationHeaders.set(boundary, header);
     }
   }
 
   const stops = [...boundaries].sort((a, b) => a - b);
   const pages = [];
   for (let start = 0; start < height;) {
-    const limit = Math.min(start + pageHeight, height);
+    const header = continuationHeaders.get(start);
+    const limit = Math.min(start + pageHeight - (header?.height || 0), height);
     const boundary = stops.findLast((stop) => stop > start && stop <= limit);
     const end = limit === height || boundary === undefined ? limit : boundary;
-    pages.push({ start, height: end - start });
+    pages.push({ start, height: end - start, header });
     start = end;
   }
   return pages;
@@ -76,22 +84,26 @@ export async function downloadWeeklyReportPdf(report, source) {
     const pages = pageSpans(content, Math.floor(availableHeight / scale));
     const fontEmbedCSS = await getFontEmbedCSS(content, { preferredFontFormat: 'woff2' });
 
-    for (const [index, page] of pages.entries()) {
-      viewport.style.height = `${page.height}px`;
-      content.style.transform = `translateY(-${page.start}px)`;
+    async function drawRows({ start, height }, y) {
+      viewport.style.height = `${height}px`;
+      content.style.transform = `translateY(-${start}px)`;
       const canvas = await toCanvas(viewport, {
         width,
-        height: page.height,
+        height,
         backgroundColor: '#fff',
         pixelRatio: 2,
         fontEmbedCSS,
         style: { position: 'static', left: '0', top: '0' },
       });
-      if (index > 0) pdf.addPage();
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', margin, margin, pageWidth, page.height * scale, undefined, 'FAST');
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', margin, y, pageWidth, height * scale, undefined, 'FAST');
       canvas.width = 0;
       canvas.height = 0;
+    }
 
+    for (const [index, page] of pages.entries()) {
+      if (index > 0) pdf.addPage();
+      if (page.header) await drawRows(page.header, margin);
+      await drawRows(page, margin + (page.header?.height || 0) * scale);
       if (pages.length > 1) {
         pdf.setFontSize(9);
         pdf.setTextColor('#57616D');

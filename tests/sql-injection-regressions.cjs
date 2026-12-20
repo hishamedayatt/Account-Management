@@ -71,7 +71,7 @@ module.exports = async function sqlInjectionRegressions(t, env) {
   });
 
   await t.test('Procurement and Admin imports preserve valid identifiers and literal text', async () => {
-    const bank = { id: "audit-bank-qa's", name: literal, available: 42 };
+    const bank = { id: "audit-bank-qa's", name: literal, bank: "Test", available: 42 };
     const project = { id: "audit-procurement-qa's", name: literal };
     const imports = [
       ['/api/admin/finance-import', { bankAccounts: [bank] }, { bankAccounts: [{ id: unsupportedShape }] }],

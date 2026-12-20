@@ -1,37 +1,42 @@
+import { FinanceValidationError } from '@/lib/financeRules';
+import { validationMessage } from '@/components/FormErrors';
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
+import { useCurrentUser } from '@/lib/auth/useCurrentUser';
+import { dashboardLabels } from './dashboardLabels';
+import {
+  currentSection,
+  DashboardNavigation,
+  DashboardHome,
+  DashboardBlock,
+  MaturitiesBoard,
+  SectionLinks,
+} from './components/DashboardNavigation';
 import { useStore } from './data/useAccountsStore';
-import { ReadOnlyModal } from '@/components/ReadOnlyModal';
 import { BrandLoading } from '@/components/BrandLoading';
 import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
-import { DICT, LangCtx, MONTHS, useCallback, useEffect, useMemo, useState } from './translations';
+import { DICT, LangCtx, useCallback, useEffect, useMemo, useState } from './translations';
 import {
   G_ACTIVE,
-  STATUS,
   bankKey,
   bankLabel,
-  compact,
   daysUntil,
   gStatus,
   guaranteesFromCSV,
   isFinancing,
   latestAccDate,
-  loadPref,
   money,
   num,
-  parseDate,
   parseInvoicesWorkbook,
-  savePref,
   statusOf,
   todayMidnight,
   ymd,
 } from './model';
 import * as XLSX from 'xlsx';
-import { Button, Confirm, IconBtn, InvoiceCard, Kpi, Modal, N } from './components/controls';
+import { Button, Confirm, InvoiceCard, Kpi, Modal, N } from './components/controls';
 import { printDashboard } from './reports/printDashboard';
 import { Icon } from './components/Icon';
 import { ExportAllBtn, xfJump } from './components/tableFilters';
 import React from 'react';
-import Link from 'next/link';
 import {
   AccountsSection,
   AppHint,
@@ -47,16 +52,23 @@ import { InvoicesSection, Overview, ProjectsSection } from './sections/InvoicesS
 import { FacilitiesSection, GuaranteesSection } from './sections/FacilitiesSection';
 import { ReportsSection } from './sections/ReportsSection';
 import { AccountForm, LiabilityForm } from './components/forms';
-import { Notice } from '@/components/Notice';
-import { accountLogo, accountMark, accountWatermark } from './assets';
+import { useToast } from '@/components/Toast';
+import { accountMark, accountWatermark } from './assets';
 
 function App() {
   const canWrite = useDashboardWriteAccess(),
-    [readOnlyPopup, setReadOnlyPopup] = useState(false),
-    denyChange = useCallback(() => setReadOnlyPopup(true), []),
+    authUser = useCurrentUser(),
+    toast = useToast(),
+    { lang: n, dir, toggleLang } = usePortalLanguage(),
+    denyChange = useCallback(() => {
+      toast.info(
+        n === 'ar'
+          ? 'صلاحية عرض فقط — تتيح هذه اللوحة عرض السجلات والتقارير وتصديرها فقط.'
+          : 'Read-Only Access — You can view records and export reports. Changes are disabled.',
+      );
+    }, [toast, n]),
     e = useStore(canWrite, denyChange),
     { accounts: t, liabilities: s, guarantees: o, meta: r, invoices: c, invMeta: a, mode: i } = e,
-    { lang: n, dir, toggleLang } = usePortalLanguage(),
     [d, b] = useState(
       () =>
         document.documentElement.getAttribute('data-theme') ||
@@ -66,36 +78,16 @@ function App() {
     [$, T] = useState(null),
     [L, _] = useState(null),
     [j, E] = useState(null),
-    [D, C] = useState(null),
-    [y, m] = useState(false),
     [w, p] = useState(!0),
     [g, k] = useState(!0),
     [R, H] = useState(!1),
-    B = [
-      'overview',
-      'cash',
-      'maturities',
-      'guarantees',
-      'facilities',
-      'invoices',
-      'projects',
-      'reports',
-    ],
-    [P, M] = useState(() => {
-      const x = (location.hash || '').slice(1);
-      return B.includes(x)
-        ? x
-        : B.includes(loadPref('wsh_cash_tab', ''))
-          ? loadPref('wsh_cash_tab', '')
-          : 'overview';
-    });
+    [P, M] = useState(currentSection),
+    labels = dashboardLabels[n];
   useEffect(() => {
     const root = document.documentElement;
     const initialTheme = root.getAttribute('data-theme');
-    const x = () => {
-      const l = (location.hash || '').slice(1);
-      B.includes(l) && M(l);
-    };
+    root.setAttribute('data-theme', d);
+    const x = () => M(currentSection());
     window.addEventListener('hashchange', x);
     return () => {
       window.removeEventListener('hashchange', x);
@@ -103,14 +95,12 @@ function App() {
       else root.setAttribute('data-theme', initialTheme);
     };
   }, []);
-  const F = (x) => {
-    (M(x), savePref('wsh_cash_tab', x));
-    try {
-      history.replaceState(null, '', '#' + x);
-    } catch {}
-    window.scrollTo({
-      top: 0,
-    });
+  const F = (section) => {
+    if (section !== P) {
+      history.pushState(null, '', '#' + section);
+      M(section);
+    }
+    window.scrollTo({ top: 0 });
   };
   useEffect(() => {
     document.title = n === 'ar' ? 'لوحة النقد والالتزامات' : 'Cash & Obligations';
@@ -131,22 +121,21 @@ function App() {
               ? f('dTomorrow')
               : f('dIn', x),
     W = useCallback((x, l) => {
-      C({
-        msg: x,
-        bad: l,
+      toast.show({
+        message: x,
+        tone: l ? 'error' : 'success',
       });
-    }, []);
-  useEffect(() => {
-    if (!D) return;
-    const timer = setTimeout(() => C(null), 4800);
-    return () => clearTimeout(timer);
-  }, [D]);
+    }, [toast]);
   window.__flash = W;
   const Y = async (x, l) => {
       try {
         (await x(), l && W(l));
-      } catch {
-        W(f('saveErr'), !0);
+        return true;
+      } catch (error) {
+        W(error instanceof FinanceValidationError
+          ? error.field + ' — ' + validationMessage(error.reason, n)
+          : f('saveErr'), true);
+        return false;
       }
     },
     te = () => {
@@ -167,7 +156,10 @@ function App() {
         J = o
           .filter(
             (q) =>
-              !isFinancing(q.type) && G_ACTIVE.includes(gStatus(q)) && daysUntil(q.expiryDate) <= 15,
+              !isFinancing(q.type) &&
+              q.expiryDate &&
+              G_ACTIVE.includes(gStatus(q)) &&
+              daysUntil(q.expiryDate) <= 15,
           )
           .sort((q, Q) => q.expiryDate.localeCompare(Q.expiryDate));
       return {
@@ -237,31 +229,37 @@ function App() {
     ee = [...new Set(t.map((x) => x.bank))],
     v = [...new Set(s.map((x) => x.bank))],
     z = [...new Set(s.map((x) => x.type).filter(Boolean))],
-    K = [...O.d15].sort((x, l) => x.dueDate.localeCompare(l.dueDate)),
-    X = O.cov === null ? 'text-ink' : O.cov >= 100 ? 'text-ok' : O.cov >= 50 ? 'text-warn' : 'text-crit';
+    K = [...O.d15].sort((x, l) => x.dueDate.localeCompare(l.dueDate));
   if (i === 'unavailable') {
-    return <div className="p-8 text-center" role="alert">{n === 'ar' ? 'تعذّر تحميل البيانات. أعد تحميل الصفحة للمحاولة مجدداً.' : 'Finance data is unavailable. Reload the page to try again.'}</div>;
+    return (
+      <div className="p-8 text-center" role="alert">
+        {n === 'ar'
+          ? 'تعذّر تحميل البيانات. أعد تحميل الصفحة للمحاولة مجدداً.'
+          : 'Finance data is unavailable. Reload the page to try again.'}
+      </div>
+    );
   }
   return i === 'loading' ? (
     <BrandLoading screen="finance" />
   ) : (
     <LangCtx.Provider value={n}>
+      <DashboardNavigation
+        tab={P}
+        go={F}
+        user={authUser}
+        toggleLang={toggleLang}
+        theme={d}
+        toggleTheme={te}
+      />
       <div
-        className={'wsh-page w-full min-h-dvh px-4 sm:px-6 py-5 flex flex-col gap-5'}
+        className={'wsh-page wl-main flex flex-col gap-5' + (P === 'home' ? ' wl-home' : '')}
         data-readonly={!canWrite ? 'true' : undefined}
         lang={n}
         dir={dir}
       >
         <header className={'flex flex-wrap items-center justify-between gap-3'}>
           <div className={'flex items-center gap-3'}>
-            <span className={'wsh-hlogo'}>
-              <img src={accountLogo} alt={n === 'ar' ? 'وشنة' : 'Washnah'} />
-            </span>
-            <span className={'wsh-hsep'} aria-hidden={'true'} />
             <div>
-              <h1 className={'font-display text-xl sm:text-2xl font-bold leading-tight'}>
-                {f('appTitle')}
-              </h1>
               <div className={'text-xs text-muted flex items-center gap-2 flex-wrap'}>
                 <span>{f('brand')}</span>
                 <span className={'text-line'}>{'|'}</span>
@@ -278,7 +276,11 @@ function App() {
                 {(i === 'db' || i === 'browser') && (
                   <span className={'inline-flex items-center gap-1 text-ok'}>
                     <span className={'w-1.5 h-1.5 rounded-full bg-ok'} />
-                    {i === 'db' ? f('saved') : n === 'ar' ? 'محفوظ في هذا المتصفح' : 'Saved in this browser'}
+                    {i === 'db'
+                      ? f('saved')
+                      : n === 'ar'
+                        ? 'محفوظ في هذا المتصفح'
+                        : 'Saved in this browser'}
                   </span>
                 )}
               </div>
@@ -297,123 +299,32 @@ function App() {
               <Icon name={'Wallet'} size={16} />
               {f('account')}
             </Button>
-            <Button variant={'primary'} disabled={!canWrite} onClick={() => T({})}>
-              <Icon name={'Plus'} size={16} />
-              {f('liability')}
-            </Button>
+            {P !== 'cash' && (
+              <Button variant="primary" disabled={!canWrite} onClick={() => T({})}>
+                <Icon name="Plus" size={16} />
+                {f('liability')}
+              </Button>
+            )}
             <ExportAllBtn st={e} />
-            <Button
-              variant={'outline'}
-              className={'font-semibold'}
-              onClick={toggleLang}
-              aria-label={f('langSwitch')}
-            >
-              <Icon name={'Languages'} size={16} />
-              {f('langSwitch')}
-            </Button>
-            {/* <div className={'relative'}>
-              <IconBtn icon={'Database'} label={f('dataMenu')} disabled={!canWrite} onClick={() => (canWrite ? m(!y) : setReadOnlyPopup(true))} />
-              {y && (
-                <React.Fragment>
-                  <div className={'fixed inset-0 z-30'} onClick={() => m(!1)} />
-                  <div
-                    className={
-                      'absolute end-0 mt-1 z-40 w-64 bg-surface border border-line rounded-lg shadow-xl p-1'
-                    }
-                  >
-                    <button
-                      type={'button'}
-                      className={
-                        'w-full flex items-center gap-2 text-sm px-3 py-2 rounded-md hover:bg-crit/10 text-crit text-start'
-                      }
-                      onClick={() => {
-                        (m(!1),
-                          E({
-                            danger: !0,
-                            title: f('clearAll'),
-                            body: f('clearBody', t.length, s.length),
-                            action: f('clearAction'),
-                            onConfirm: () => Y(() => e.replaceAll([], []), f('cleared')),
-                          }));
-                      }}
-                    >
-                      <Icon name={'Eraser'} size={16} />
-                      {f('clearAll')}
-                    </button>
-                  </div>
-                </React.Fragment>
-              )}
-            </div> */}
-            <IconBtn
-              icon={d === 'dark' ? 'Sun' : 'Moon'}
-              label={f(d === 'dark' ? 'themeLight' : 'themeDark')}
-              onClick={te}
-            />
-            <Link href="/procurement" className="hub-back">
-              {n === 'ar' ? 'المشتريات' : 'Procurement'}
-            </Link>
-            <Link href={'/'} className={'hub-back'}>
-              {n === 'ar' ? '→ بوابة وشنه' : '← Washnah Portal'}
-            </Link>
-            <Button
-              variant={'outline'}
-              onClick={async () => {
-                await fetch('/api/auth/logout', { method: 'POST' });
-                window.location.href = '/login';
-              }}
-              title={n === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
-            >
-              <Icon name={'LogOut'} size={16} />
-              {n === 'ar' ? 'خروج' : 'Sign Out'}
-            </Button>
           </div>
         </header>
         <AppHint />
-        <nav
-          className={
-            'app-tabs sticky z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-bg/95 backdrop-blur border-b border-line'
-          }
-          style={{
-            top: 'env(safe-area-inset-top, 0px)',
-          }}
-          aria-label={n === 'ar' ? 'الأقسام' : 'Sections'}
-        >
-          <div className={'flex gap-1 overflow-x-auto'}>
-            {[
-              ['overview', 'LayoutDashboard', 'tabOverview'],
-              ['cash', 'Wallet', 'tabCash'],
-              ['maturities', 'CalendarClock', 'tabMat'],
-              ['guarantees', 'ShieldCheck', 'tabGuar'],
-              ['facilities', 'Landmark', 'tabFac'],
-              ['invoices', 'FileSpreadsheet', 'tabInv'],
-              ['projects', 'FolderKanban', 'tabProj'],
-              ['reports', 'ClipboardList', 'tabReports'],
-            ].map(([x, l, A]) => (
-              <button
-                key={x}
-                type={'button'}
-                onClick={() => F(x)}
-                aria-current={P === x ? 'page' : void 0}
-                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-md px-3 h-9 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${P === x ? 'bg-accent text-onaccent' : 'text-muted hover:text-ink hover:bg-surface2'}`}
-              >
-                <Icon name={l} size={16} />
-                {f(A)}
-                {x === 'invoices' && c.length > 0 && (
-                  <span
-                    className={`text-[11px] rounded-full px-1.5 ${P === x ? 'bg-onaccent/20' : 'bg-surface2'}`}
-                  >
-                    {c.length}
-                  </span>
-                )}
-              </button>
-            ))}
+        {e.duplicateLimits.length > 0 && ['guarantees', 'facilities', 'reports'].includes(P) && (
+          <div className="rounded-lg bg-warn/10 border border-warn/40 p-3 text-sm" role="alert">
+            {n === 'ar'
+              ? 'يوجد أكثر من اسم للبنك نفسه. تُحسب السقوف المتطابقة مرة واحدة وتُستبعد السقوف المختلفة حتى مراجعتها في «تعديل سقوف التسهيلات».'
+              : 'Duplicate bank names found. Matching limits count once. Conflicting limits are excluded until reviewed in Edit facility limits.'}
+            {' '}{e.duplicateLimits.map(group => group.name).join(' · ')}
           </div>
-        </nav>
-        {(K.length > 0 || O.g15.length > 0) && (
+        )}
+        {P === 'home' ? <DashboardHome summary={O} store={e} go={F} /> : <SectionLinks key={P} />}
+        {(P === 'home' || P === 'maturities') && (K.length > 0 || O.g15.length > 0) && (
           <div className={'rounded-lg border border-crit/40 bg-crit/8 p-4 flex flex-col gap-3'}>
             {K.length > 0 && (
               <React.Fragment>
-                <div className={'flex items-center gap-2 text-crit font-semibold text-sm flex-wrap'}>
+                <div
+                  className={'flex items-center gap-2 text-crit font-semibold text-sm flex-wrap'}
+                >
                   <Icon name={'BellRing'} size={18} />
                   {f('alertTitle', K.length)} <N v={O.sum(K)} /> {f('sar')}
                 </div>
@@ -422,7 +333,7 @@ function App() {
                     <button
                       key={x.id}
                       type={'button'}
-                      onClick={() => (canWrite ? T(x) : setReadOnlyPopup(true))}
+                      onClick={() => (canWrite ? T(x) : denyChange())}
                       className={
                         'min-w-0 text-start rounded-md bg-surface border border-line hover:border-crit/50 px-3 py-2 flex items-center justify-between gap-3'
                       }
@@ -452,229 +363,86 @@ function App() {
                 onClick={(x) => {
                   (x.preventDefault(), F('guarantees'));
                 }}
-                className={'flex items-center gap-2 text-sm text-guar font-medium hover:underline'}
+                className={'flex flex-wrap items-center gap-2 text-sm text-guar font-medium hover:underline'}
               >
                 <Icon name={'ShieldAlert'} size={17} />
-                {f('alertGuar', O.g15.length)}
-                {' \xB7 '}
-                <N v={O.sum(O.g15)} /> {f('sar')}
+                <span>{f('alertGuar', O.g15.length)}</span>
+                <span><N v={O.sum(O.g15)} /> {f('sar')}</span>
               </a>
             )}
           </div>
         )}
         {P === 'overview' && (
-          <Overview accounts={t} liabilities={s} guarantees={o} invoices={c} invMeta={a} goTab={F} />
+          <Overview
+            accounts={t}
+            liabilities={s}
+            guarantees={o}
+            invoices={c}
+            invMeta={a}
+            goTab={F}
+          />
         )}
         {P === 'cash' && (
-          <React.Fragment>
-            <section className={'grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-5 gap-3'}>
-              <Kpi
-                icon={'Banknote'}
-                label={f('kAvail')}
-                value={O.av}
-                sub={
-                  <React.Fragment>
-                    {f('kAvailSub', t.length)}
-                    {' \xB7 '}
-                    {f('balLastUpd')} <N v={latestAccDate(t) || '\u2014'} />
-                  </React.Fragment>
-                }
-              />
-              <Kpi
-                icon={'Lock'}
-                label={f('kHold')}
-                value={O.hold}
-                tone={O.hold ? 'text-warn' : 'text-ink'}
-                sub={f('kHoldSub', t.filter((x) => num(x.hold) > 0).length)}
-              />
-              <Kpi
-                icon={'Wallet'}
-                label={f('kNet')}
-                value={O.net}
-                tone={O.net < 0 ? 'text-crit' : 'text-accent'}
-                sub={f('kNetSub')}
-              />
-              <Kpi icon={'FileText'} label={f('kDebt')} value={O.debt} sub={f('kDebtSub', O.openN)} />
-              <Kpi
-                icon={'Gauge'}
-                label={f('kCov')}
-                value={O.cov === null ? '\u2014' : O.cov.toFixed(1) + '%'}
-                tone={X}
-                sub={
-                  O.cov === null ? (
-                    f('kCovNone')
-                  ) : O.cov >= 100 ? (
-                    f('kCovFull')
-                  ) : (
+          <>
+            <DashboardBlock
+              id="b-cashsum"
+              title={labels.cashSummary}
+              subtitle={labels.cashSummaryHint}
+            >
+              <section className={'grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 gap-3'}>
+                <Kpi
+                  icon={'Banknote'}
+                  label={f('kAvail')}
+                  value={O.av}
+                  sub={
                     <React.Fragment>
-                      {f('kCovGap')} <N v={O.debt - O.net} />
+                      {f('kAvailSub', t.length)}
+                      {' \xB7 '}
+                      {f('balLastUpd')} <N v={latestAccDate(t) || '\u2014'} />
                     </React.Fragment>
-                  )
-                }
-              >
-                {O.cov !== null && (
-                  <div className={'h-1.5 rounded-full bg-surface2 overflow-hidden'}>
-                    <div
-                      className={`h-full rounded-full ${O.cov >= 100 ? 'bg-ok' : O.cov >= 50 ? 'bg-warn' : 'bg-crit'}`}
-                      style={{
-                        width: `${Math.min(100, Math.max(2, O.cov))}%`,
-                      }}
-                    />
-                  </div>
-                )}
-              </Kpi>
-            </section>
-            <section className={'grid grid-cols-1 sm:grid-cols-3 gap-3'}>
-              {[
-                [15, O.sum(O.d15), O.d15.length, 'text-crit', 'AlarmClock'],
-                [30, O.d30, O.d30n, 'text-warn', 'CalendarClock'],
-                [60, O.d60, O.d60n, 'text-ink', 'CalendarRange'],
-              ].map(([x, l, A, I, G]) => (
-                <button
-                  key={x}
-                  type={'button'}
-                  onClick={() =>
-                    xfJump('liab', {
-                      dueWin:
-                        x === 15
-                          ? ['od', 'd15']
-                          : x === 30
-                            ? ['od', 'd15', 'd30']
-                            : ['od', 'd15', 'd30', 'd60'],
-                    })
-                  }
-                  title={f('xfDueClick')}
-                  className={
-                    'xf-due bg-surface border border-line rounded-lg px-4 py-3 flex items-center justify-between gap-3'
-                  }
-                >
-                  <div className={'flex items-center gap-2 text-sm text-muted'}>
-                    <Icon name={G} size={16} className={I} />
-                    {f('dueWithin', x)}
-                  </div>
-                  <div className={'text-end'}>
-                    <N v={l} className={`font-semibold ${I}`} />
-                    <div className={'text-[11px] text-muted'}>
-                      {f('dueWinSub', A, O.net > 0 ? ((l / O.net) * 100).toFixed(0) : 0)}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </section>
-            <section className={'grid grid-cols-1 xl:grid-cols-3 gap-4'}>
-              <div className={'xl:col-span-2 min-w-0'}>
-                <Calendar
-                  liabilities={s}
-                  invoices={c}
-                  showInv={g}
-                  setShowInv={k}
-                  guarantees={o.filter((x) => !isFinancing(x.type))}
-                  showGuar={w}
-                  setShowGuar={p}
-                  onPickDay={(x, l) =>
-                    _({
-                      date: x,
-                      items: l.l,
-                      guar: l.g,
-                      inv: l.i || [],
-                    })
                   }
                 />
-              </div>
-              <div className={'bg-surface border border-line rounded-lg flex flex-col min-w-0'}>
-                <div className={'px-4 py-3 border-b border-line'}>
-                  <h2 className={'font-display font-semibold'}>{f('upcoming')}</h2>
-                  <div className={'text-xs text-muted'}>{f('upcomingSub')}</div>
-                </div>
-                <ol className={'divide-y divide-line overflow-y-auto max-h-[480px]'}>
-                  {s
-                    .filter((x) => statusOf(x) !== 'paid')
-                    .sort((x, l) => x.dueDate.localeCompare(l.dueDate))
-                    .map((x) => {
-                      const l = statusOf(x),
-                        A = parseDate(x.dueDate),
-                        I = daysUntil(x.dueDate);
-                      return (
-                        <li key={x.id}>
-                          <button
-                            type={'button'}
-                            onClick={() => (canWrite ? T(x) : setReadOnlyPopup(true))}
-                            className={
-                              'w-full text-start px-4 py-2.5 flex items-center gap-3 hover:bg-surface2/60'
-                            }
-                          >
-                            <div
-                              className={`w-12 shrink-0 rounded-md text-center py-1 ring-1 ring-inset ${STATUS[l].cls}`}
-                            >
-                              <div className={'text-base font-display font-semibold tnum leading-none'}>
-                                {A.getDate()}
-                              </div>
-                              <div className={'text-[10px] mt-0.5 truncate px-0.5'}>
-                                {MONTHS[n][A.getMonth()].slice(0, n === 'en' ? 3 : 10)}
-                              </div>
-                            </div>
-                            <div className={'min-w-0 flex-1'}>
-                              <div className={'text-sm font-medium truncate'}>{x.beneficiary}</div>
-                              <div className={'text-[11px] text-muted truncate'}>{bankLabel(bankKey(x.bank), n, x.bank)}</div>
-                            </div>
-                            <div className={'text-end shrink-0'}>
-                              <N v={compact(num(x.amount), n)} className={'text-sm font-semibold'} />
-                              <div className={`text-[11px] ${I < 15 ? 'text-crit' : 'text-muted'}`}>
-                                {V(I)}
-                              </div>
-                            </div>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  {!O.openN && (
-                    <li className={'px-4 py-10 text-center text-sm text-muted'}>{f('noOpen')}</li>
-                  )}
-                </ol>
-              </div>
-            </section>
-            <LiabilitiesSection
-              liabilities={s}
-              store={e}
-              run={Y}
-              onAdd={() => (canWrite ? T({}) : setReadOnlyPopup(true))}
-              onEdit={(x) => (canWrite ? T(x) : setReadOnlyPopup(true))}
-              onDelete={(x) =>
-                !canWrite
-                  ? setReadOnlyPopup(true)
-                  : x.virtual
-                    ? W(f('vlDel'), !0)
+                <Kpi
+                  icon={'Lock'}
+                  label={f('kHold')}
+                  value={O.hold}
+                  tone={O.hold ? 'text-warn' : 'text-ink'}
+                  sub={f('kHoldSub', t.filter((x) => num(x.hold) > 0).length)}
+                />
+                <Kpi
+                  icon={'Wallet'}
+                  label={f('kNet')}
+                  value={O.net}
+                  tone={O.net < 0 ? 'text-crit' : 'text-accent'}
+                  sub={f('kNetSub')}
+                />
+              </section>
+            </DashboardBlock>
+            <DashboardBlock id="b-acc">
+              <AccountsSection
+                accounts={t}
+                store={e}
+                run={Y}
+                onAdd={() => (canWrite ? h({}) : denyChange())}
+                onEdit={(x) => (canWrite ? h(x) : denyChange())}
+                onDelete={(x) =>
+                  !canWrite
+                    ? denyChange()
                     : E({
                         danger: !0,
-                        title: f('delLiabT'),
-                        body: f('delLiabB', x.beneficiary, money(x.amount), x.dueDate),
+                        title: f('delAccT'),
+                        body: f('delAccB', x.bank, x.name),
                         action: f('del'),
-                        onConfirm: () => Y(() => e.deleteLiability(x.id), f('liabDeleted')),
+                        onConfirm: () => Y(() => e.deleteAccount(x.id), f('accDeleted')),
                       })
-              }
-            />
-            <AccountsSection
-              accounts={t}
-              store={e}
-              run={Y}
-              onAdd={() => (canWrite ? h({}) : setReadOnlyPopup(true))}
-              onEdit={(x) => (canWrite ? h(x) : setReadOnlyPopup(true))}
-              onDelete={(x) =>
-                !canWrite
-                  ? setReadOnlyPopup(true)
-                  : E({
-                      danger: !0,
-                      title: f('delAccT'),
-                      body: f('delAccB', x.bank, x.name),
-                      action: f('del'),
-                      onConfirm: () => Y(() => e.deleteAccount(x.id), f('accDeleted')),
-                    })
-              }
-            />
-          </React.Fragment>
+                }
+              />
+            </DashboardBlock>
+          </>
         )}
         {P === 'guarantees' && (
           <GuaranteesSection
+            goTab={F}
             guarantees={o}
             regsnap={e.regsnap}
             meta={r}
@@ -688,18 +456,98 @@ function App() {
           />
         )}
         {P === 'maturities' && (
-          <div
-            className={'min-w-0'}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.25rem',
-            }}
-          >
-            <LiabAlerts liabilities={s} financeDatabase={e.database} />
-            <LiabCountdown liabilities={s} onEdit={(x) => (canWrite ? T(x) : setReadOnlyPopup(true))} />
-            <MaturitiesSection liabilities={s} guarantees={o} />
-          </div>
+          <>
+            <DashboardBlock id="b-due" title={labels.dueTitle} subtitle={labels.dueHint}>
+              <section className={'grid grid-cols-1 md:grid-cols-3 gap-3'}>
+                {[
+                  [15, O.sum(O.d15), O.d15.length, 'text-crit', 'AlarmClock'],
+                  [30, O.d30, O.d30n, 'text-warn', 'CalendarClock'],
+                  [60, O.d60, O.d60n, 'text-ink', 'CalendarRange'],
+                ].map(([x, l, A, I, G]) => (
+                  <button
+                    key={x}
+                    type={'button'}
+                    onClick={() =>
+                      xfJump('liab', {
+                        dueWin:
+                          x === 15
+                            ? ['od', 'd15']
+                            : x === 30
+                              ? ['od', 'd15', 'd30']
+                              : ['od', 'd15', 'd30', 'd60'],
+                      })
+                    }
+                    title={f('xfDueClick')}
+                    className={
+                      'xf-due bg-surface border border-line rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3'
+                    }
+                  >
+                    <div className={'flex items-center gap-2 text-sm text-muted'}>
+                      <Icon name={G} size={16} className={I} />
+                      {f('dueWithin', x)}
+                    </div>
+                    <div className={'text-end'}>
+                      <N v={l} className={`font-semibold ${I}`} />
+                      <div className={'text-[11px] text-muted'}>
+                        {f('dueWinSub', A, O.net > 0 ? ((l / O.net) * 100).toFixed(0) : 0)}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </section>
+            </DashboardBlock>
+            <DashboardBlock id="b-alerts" title={labels.alertsTitle}>
+              <LiabAlerts liabilities={s} financeDatabase={e.database} />
+              <LiabCountdown
+                liabilities={s}
+                onEdit={(x) => (canWrite ? T(x) : denyChange())}
+              />
+            </DashboardBlock>
+            <DashboardBlock id="b-cal">
+              <Calendar
+                liabilities={s}
+                invoices={c}
+                showInv={g}
+                setShowInv={k}
+                guarantees={o.filter((x) => !isFinancing(x.type))}
+                showGuar={w}
+                setShowGuar={p}
+                onPickDay={(x, l) =>
+                  _({
+                    date: x,
+                    items: l.l,
+                    guar: l.g,
+                    inv: l.i || [],
+                  })
+                }
+              />
+            </DashboardBlock>
+            <DashboardBlock id="b-liab">
+              <LiabilitiesSection
+                liabilities={s}
+                store={e}
+                run={Y}
+                onAdd={() => (canWrite ? T({}) : denyChange())}
+                onEdit={(x) => (canWrite ? T(x) : denyChange())}
+                onDelete={(x) =>
+                  !canWrite
+                    ? denyChange()
+                    : x.virtual
+                      ? W(f('vlDel'), !0)
+                      : E({
+                          danger: !0,
+                          title: f('delLiabT'),
+                          body: f('delLiabB', x.beneficiary, money(x.amount), x.dueDate),
+                          action: f('del'),
+                          onConfirm: () => Y(() => e.deleteLiability(x.id), f('liabDeleted')),
+                        })
+                }
+              />
+            </DashboardBlock>
+            <MaturitiesBoard>
+              <MaturitiesSection liabilities={s} guarantees={o} />
+            </MaturitiesBoard>
+          </>
         )}
         {P === 'projects' && (
           <ProjectsSection
@@ -724,7 +572,14 @@ function App() {
           />
         )}
         {P === 'reports' && (
-          <ReportsSection guarantees={o} liabilities={s} accounts={t} meta={r} invoices={c} store={e} />
+          <ReportsSection
+            guarantees={o}
+            liabilities={s}
+            accounts={t}
+            meta={r}
+            invoices={c}
+            store={e}
+          />
         )}
         {P === 'invoices' && (
           <InvoicesSection invoices={c} meta={a} onFile={ae} busy={R} store={e} ask={E} run={Y} />
@@ -785,7 +640,7 @@ function App() {
                       key={x.id}
                       l={x}
                       onEdit={(l) => {
-                        (_(null), canWrite ? T(l) : setReadOnlyPopup(true));
+                        (_(null), canWrite ? T(l) : denyChange());
                       }}
                     />
                   ))}
@@ -808,7 +663,7 @@ function App() {
                       ? T({
                           dueDate: x,
                         })
-                      : setReadOnlyPopup(true));
+                      : denyChange());
                 }}
               >
                 <Icon name={'Plus'} size={16} />
@@ -818,20 +673,7 @@ function App() {
           )}
         </Modal>
         <Confirm state={j} onClose={() => E(null)} />
-        {D && (
-          <div
-            className={'fixed bottom-4 inset-x-4 sm:inset-x-auto sm:start-4 z-[60] flex justify-center'}
-            style={{
-              marginBottom: 'env(safe-area-inset-bottom, 0px)',
-            }}
-          >
-            <Notice tone={D.bad ? 'error' : 'success'} lang={n} className="w-full max-w-md shadow-lg" onDismiss={() => C(null)}>
-              {D.msg}
-            </Notice>
-          </div>
-        )}
       </div>
-      <ReadOnlyModal open={readOnlyPopup} onClose={() => setReadOnlyPopup(false)} lang={n} />
       <WshChrome language={n} />
     </LangCtx.Provider>
   );
@@ -846,14 +688,11 @@ function WshChrome({ language }) {
       '-' +
       String(d.getMonth() + 1).padStart(2, '0') +
       '-' +
-      String(d.getDate()).padStart(2, '0'),
-    h = React.createElement;
+      String(d.getDate()).padStart(2, '0');
   return (
     <React.Fragment>
       <footer className={'wsh-foot'} dir={direction}>
-        <img src={accountMark} alt={''} />
-        <span>{brand}</span>
-        <span className={'wsh-foot-s'}>{'© ' + d.getFullYear()}</span>
+        <span>{dashboardLabels[language].footer}</span>
       </footer>
       <div className={'wsh-wm'} aria-hidden={'true'}>
         <img src={accountWatermark} alt={''} />
@@ -874,4 +713,3 @@ export default function AccountsDashboard() {
     </div>
   );
 }
-

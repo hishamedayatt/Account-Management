@@ -1,3 +1,4 @@
+import { capKey } from '@/lib/financeRules';
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useEffect, useLang, useMemo, useRef, useState, useT } from '../translations';
 import {
@@ -290,8 +291,8 @@ function LiabilityForm({ initial: e, onSave: t, onCancel: s, banks: o, types: r 
       <Field label={c('fNotes')} id={'l-notes'}>
         <input id={'l-notes'} className={inputCls} value={n.notes} onChange={d('notes')} />
       </Field>
-      {n.statusMode === 'paid' && (
-        <Field label={c('fPaidDate')} id={'l-paid'}>
+      {(n.statusMode === 'paid' || feedback('paidDate')) && (
+        <Field label={c('fPaidDate')} id={'l-paid'} feedback={feedback('paidDate')}>
           <input
             id={'l-paid'}
             type={'date'}
@@ -602,8 +603,8 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
       noValidate
       onSubmit={(S) => {
         S.preventDefault();
-        const values = validate({ ...i, cancelDate: i.manualStatus ? i.cancelDate : undefined });
-        if (values) s({ ...i, ...values, cancelDate: i.cancelDate, manualStatus: i.manualStatus || null });
+        const values = validate(i);
+        if (values) s({ ...i, ...values, manualStatus: i.manualStatus || null });
       }}
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
     >
@@ -825,7 +826,7 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
           <option value={'مُصفّى'}>{r('gOptSettled')}</option>
         </select>
       </Field>
-      {i.manualStatus && (
+      {(i.manualStatus || feedback('cancelDate')) && (
         <Field label={r('fCancel')} id={'g-cd'} feedback={feedback('cancelDate')}>
           <input
             id={'g-cd'}
@@ -866,24 +867,37 @@ function GuaranteeForm({ initial: e, banks: t, onSave: s, onCancel: o, tenders: 
   );
 }
 
-function CapsForm({ rows: e, onSave: t, onCancel: s }) {
+function CapsForm({ rows: e, duplicateLimits = [], onSave: t, onCancel: s }) {
   const o = useT(),
     r = useLang(),
     { feedback, validate } = useFormValidation(capsForm, r),
-    [c, a] = useState(() =>
-      e.map((u) => ({
-        key: u.key,
-        name: u.capName || bankLabel(u.key, 'ar', u.name),
-        label: bankLabel(u.key, r, u.name),
-        cap: u.cap ? String(u.cap) : '',
-      })),
-    ),
-    [i, n] = useState('');
+    [c, a] = useState(() => {
+      const rows = e.map(row => ({
+        key: row.key,
+        name: row.capName || bankLabel(row.key, 'ar', row.name),
+        label: bankLabel(row.key, r, row.name),
+        cap: row.cap ? String(row.cap) : '',
+      }));
+      for (const group of duplicateLimits) {
+        const key = capKey(group.name);
+        const existing = rows.find(row => capKey(row.name) === key);
+        const row = existing || { key: group.key, label: bankLabel(group.key, r, group.name) };
+        row.name = group.name;
+        row.review = group;
+        row.cap = group.conflict ? '' : String(group.entries[0].amount);
+        if (!existing) rows.push(row);
+      }
+      return rows;
+    }),
+    [i, n] = useState(''),
+    duplicate = i.trim() && c.some(row => capKey(row.name) === capKey(i)),
+    blocked = !!duplicate || c.some(row => row.review?.conflict && !row.cap.trim());
   return (
     <form
       noValidate
       onSubmit={(u) => {
         u.preventDefault();
+        if (blocked) return;
         const values = validate(c);
         if (values) t(Object.fromEntries(values.map(({ name, cap }) => [name, cap])));
       }}
@@ -894,6 +908,16 @@ function CapsForm({ rows: e, onSave: t, onCancel: s }) {
         <div key={u.key + d} className={'grid grid-cols-[1fr_11rem] items-center gap-3'}>
           <label htmlFor={'cap-' + d} className={'text-sm font-medium'}>
             {u.label}
+            {u.review && (
+              <span className="block text-xs text-muted">
+                {u.review.entries.map(entry => (
+                  <span key={entry.name} className="block">{entry.name} · <bdi>{entry.amount}</bdi></span>
+                ))}
+                {u.review.conflict
+                  ? (r === 'ar' ? 'أدخل سقفاً واحداً معتمداً.' : 'Enter one confirmed limit.')
+                  : (r === 'ar' ? 'سيُحفظ سقف واحد.' : 'One limit will be saved.')}
+              </span>
+            )}
           </label>
           <div>
           <input
@@ -927,12 +951,14 @@ function CapsForm({ rows: e, onSave: t, onCancel: s }) {
           className={inputCls}
           placeholder={o('newBankPh')}
           value={i}
+          aria-invalid={duplicate ? true : undefined}
+          aria-describedby={duplicate ? 'cap-duplicate' : undefined}
           onChange={(u) => n(u.target.value)}
         />
         <Button
           variant={'outline'}
           onClick={() => {
-            if (i.trim()) {
+            if (i.trim() && !duplicate) {
               const u = bankKey(i);
               (a([
                 ...c,
@@ -951,12 +977,13 @@ function CapsForm({ rows: e, onSave: t, onCancel: s }) {
           {o('addBank')}
         </Button>
       </div>
+      {duplicate && <FieldError feedback={{ id: 'cap-duplicate', messages: ['duplicateBank'], lang: r }} />}
       <div className={'flex justify-end gap-2 pt-2'}>
         <Button variant={'outline'} onClick={s}>
           {o('cancel')}
         </Button>
-        <Button variant={'primary'} type={'submit'}>
-          <Icon name={'Check'} size={16} />
+        <Button variant="primary" type="submit" disabled={blocked}>
+          <Icon name="Check" size={16} />
           {o('saveCaps')}
         </Button>
       </div>
@@ -980,14 +1007,14 @@ function tnGLabel(g, l) {
   return `${g.number || '—'} · ${bankLabel(bankKey(g.bank), l, g.bank)} · ${money(g.amount)} · ${g.beneficiary || ''}${G_ACTIVE.includes(gStatus(g)) ? '' : l === 'en' ? ' (closed)' : ' (منتهٍ)'}`;
 }
 
-function TnLinkSelect({ value, onChange, list, amt, id }) {
+function TnLinkSelect({ value, onChange, list, amt, id, disabled = false }) {
   const l = useLang(),
     L = l === 'en',
     h = React.createElement,
     m = list.filter((g) => amt && Math.abs(num(g.amount) - amt) < 1),
     o = list.filter((g) => !(amt && Math.abs(num(g.amount) - amt) < 1));
   return (
-    <select id={id} className={inputCls} value={value || ''} onChange={(v) => onChange(v.target.value)}>
+    <select id={id} className={inputCls} disabled={disabled} value={value || ''} onChange={(v) => onChange(v.target.value)}>
       <option value={''}>{L ? '— Not linked —' : '— غير مربوط —'}</option>
       {m.length > 0 && (
         <optgroup label={L ? 'Same amount' : 'مطابق للمبلغ'}>
@@ -1299,7 +1326,7 @@ function ProjectForm({ initial: e, invoices: t, guarantees: s, onSave: o, onCanc
       onSubmit={(h) => {
         h.preventDefault();
         const values = validate(i);
-        if (values) o({ ...i, ...values, collectedOpening: num(i.collectedOpening), no: i.no === '' ? '' : num(i.no) });
+        if (values) o({ ...i, ...values, no: i.no === '' ? '' : num(i.no) });
       }}
       className={'grid grid-cols-1 sm:grid-cols-2 gap-4'}
     >
@@ -1320,6 +1347,11 @@ function ProjectForm({ initial: e, invoices: t, guarantees: s, onSave: o, onCanc
           required={!0}
         />
       </Field>
+      {feedback('collectedOpening') && (
+        <Field label={a === 'ar' ? 'المحصّل الافتتاحي' : 'Opening collections'} id="p-opening" feedback={feedback('collectedOpening')}>
+          <input id="p-opening" className={numInput} value={i.collectedOpening} onChange={u('collectedOpening')} />
+        </Field>
+      )}
       <Field label={c('fpStart')} id={'p-start'} feedback={feedback('startDate')}>
         <input
           id={'p-start'}

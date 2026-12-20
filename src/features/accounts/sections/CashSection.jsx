@@ -180,9 +180,9 @@ function Calendar({
             </div>
           ))}
         </div>
-        <div className={'grid grid-cols-7 gap-1'}>
+        <div className={'grid grid-cols-7 gap-0.5 sm:gap-1'}>
           {E.map((m, w) => {
-            if (!m) return <div key={w} className={'aspect-square sm:aspect-auto sm:h-[76px]'} />;
+            if (!m) return <div key={w} className={'min-h-12 sm:min-h-[4.5rem]'} />;
             const p = `${D}-${String(m).padStart(2, '0')}`,
               g = $[p] || {
                 l: [],
@@ -210,16 +210,16 @@ function Calendar({
                 key={w}
                 type={'button'}
                 onClick={() => i(p, g)}
-                className={`relative aspect-square sm:aspect-auto sm:h-[76px] rounded-md ring-1 ring-inset ${P} text-start p-1 sm:p-1.5 flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+                className={`relative min-h-12 sm:min-h-[4.5rem] rounded-md ring-1 ring-inset ${P} text-start px-0 py-1 items-center sm:items-start sm:p-1.5 flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
               >
                 <span
-                  className={`text-xs tnum w-6 h-6 grid place-items-center rounded-full ${R ? 'bg-accent text-onaccent font-semibold' : 'text-ink'}`}
+                  className={`text-xs tnum w-6 max-w-full h-6 grid place-items-center rounded-full ${R ? 'bg-accent text-onaccent font-semibold' : 'text-ink'}`}
                 >
                   {m}
                 </span>
                 {(k.length > 0 || g.g.length > 0 || g.i.length > 0) && (
                   <React.Fragment>
-                    <span className={'mt-auto flex gap-0.5 flex-wrap items-center'}>
+                    <span className={'mt-auto flex gap-0.5 flex-wrap items-center justify-center sm:justify-start'}>
                       {k.slice(0, 4).map((M) => (
                         <span
                           key={M.id}
@@ -247,7 +247,7 @@ function Calendar({
                       )}
                     </span>
                     {B > 0 && (
-                      <span className={'hidden sm:block text-[10.5px] text-ink/80 leading-tight mt-0.5'}>
+                      <span className={'hidden sm:block max-w-full break-all text-[10.5px] text-ink/80 leading-tight mt-0.5'}>
                         <N v={compact(B, u)} />
                       </span>
                     )}
@@ -436,7 +436,7 @@ function GuaranteeCard({ g: e }) {
 function AccountsSection({ accounts: e, onAdd: t, onEdit: s, onDelete: o, store: r, run: c }) {
   const cfA = useColFilters('acc', DIMS_ACC),
     a = useT(),
-    i = useInline((m) => r.saveAccount(m), ['available', 'hold']),
+    i = useInline(r.saveAccount, 'accounts'),
     [n, u] = useState('all'),
     [d, b] = useState(!1),
     S = useLang(),
@@ -1067,7 +1067,7 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
     };
   }, [financeDatabase]);
   const c = cfg || {},
-    lead = Math.max(1, parseInt(c.lead, 10) || 15),
+    lead = Math.max(1, Math.trunc(num(c.lead)) || 15),
     to = alList(c.to),
     cc = alList(c.cc),
     key = (x) => String(x.id || 'x').replace(/[^A-Za-z0-9_.~:@+-]/g, '_') + '_' + x.dueDate,
@@ -1374,9 +1374,9 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
             <span>{copy('التنبيه قبل الاستحقاق بـ (يوم)', 'Days before the due date')}</span>
             <input
               className={inputCls}
-              type={'number'}
-              min={1}
-              max={90}
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
               value={F.lead}
               onChange={u('lead')}
               {...invalidField(feedback('lead'))}
@@ -1661,7 +1661,7 @@ function LiabilitiesSection({ liabilities: e, onAdd: t, onEdit: s, onDelete: o, 
     a = useT(),
     i = useLang(),
     n = useDueLabel(),
-    u = useInline((p) => r.saveLiability(p), ['amount']),
+    u = useInline(r.saveLiability, 'liabilities'),
     [d, b] = useState(''),
     [S, h] = useState('all'),
     [$, T] = useState('all'),
@@ -2309,6 +2309,7 @@ function MaturitiesSection({ liabilities: e, guarantees: t }) {
 }
 
 function PaidPanel({ liabilities: L, guarantees: G, store: st, run: run }) {
+  const canWrite = useDashboardWriteAccess();
   const t = useT(),
     lang = useLang(),
     [open, setOpen] = useState(!0),
@@ -2417,10 +2418,12 @@ function PaidPanel({ liabilities: L, guarantees: G, store: st, run: run }) {
                         <input
                           type={'date'}
                           aria-label={t('pdPaid')}
+                          disabled={!canWrite}
                           className={cellIn + ' w-[150px] ' + (r.paidDate ? '' : 'border-warn')}
                           defaultValue={r.paidDate}
                           key={r.paidDate}
                           onChange={(x) => {
+                            if (!canWrite) return;
                             const v = x.target.value;
                             /^(19|20)\d\d-\d\d-\d\d$/.test(v) && v !== r.paidDate && setDate(r, v);
                           }}

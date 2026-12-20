@@ -349,7 +349,7 @@ export function OrderTable({ scope, rows, rates, filters, setFilters, projects, 
   }
   return <>
     <section className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <input id="searchBox" type="text" aria-label={p('Search purchase orders', 'بحث في أوامر الشراء')} placeholder={p('Search PO #, supplier, description…', 'ابحث برقم الأمر، المورد، الوصف…')} className="w-64 rounded-lg border px-3 py-2 text-[13.5px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)', color: 'var(--ink)' }} value={filters.search} onChange={(event) => filter('search', event.target.value)} />
         <select id="supplierFilter" className={`supsel${filters.supplier ? ' on' : ''}`} aria-label={p('Filter by supplier', 'تصفية حسب المورد')} value={filters.supplier} onChange={(event) => filter('supplier', event.target.value)}>
           <option value="">{p(`All suppliers (${suppliers.length})`, `كل الموردين (${suppliers.length})`)}</option>

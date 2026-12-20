@@ -37,6 +37,7 @@ function ReportsSection(p) {
         mode: st.mode,
         saveGuarantee: st.saveGuarantee,
         saveCaps: st.saveCaps,
+        reviewLimits: st.duplicateLimits.length > 0,
         fn: {
           gStatus,
           isFinancing,

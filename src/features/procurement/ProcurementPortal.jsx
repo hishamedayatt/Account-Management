@@ -6,10 +6,10 @@ import { derivePO, deriveShip, todayUTC, toISODate } from './model';
 import { exportOrders, importOrders } from './orderCsv';
 import { useProcurementData } from './useProcurementData';
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
+import { useCurrentUser } from '@/lib/auth/useCurrentUser';
 import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
-import { ReadOnlyModal } from '@/components/ReadOnlyModal';
 import { BrandLoading } from '@/components/BrandLoading';
-import { Notice } from '@/components/Notice';
+import { useToast } from '@/components/Toast';
 import { ProcLangCtx } from './i18n';
 import { Dialog } from './components/Controls';
 import { filterOrders, OrderTable, PurchaseOrderForm } from './components/Orders';
@@ -36,16 +36,26 @@ function currentTab() {
 
 export default function ProcurementPortal() {
   const canWrite = useDashboardWriteAccess();
-  const [readOnlyPopup, setReadOnlyPopup] = useState(false);
-  const { data, ready, changeData, storageError } = useProcurementData(canWrite, () => setReadOnlyPopup(true));
+  const authUser = useCurrentUser();
+  const isProjectRestricted = Boolean(
+    authUser && authUser.role !== 'superuser' && Array.isArray(authUser.procurementProjectIds) && authUser.procurementProjectIds.length > 0,
+  );
+  const { lang, dir, toggleLang } = usePortalLanguage();
+  const toast = useToast();
+  const denyChange = () => {
+    toast.info(
+      lang === 'ar'
+        ? 'صلاحية عرض فقط — تتيح هذه اللوحة عرض السجلات والتقارير وتصديرها فقط.'
+        : 'Read-Only Access — You can view records and export reports. Changes are disabled.',
+    );
+  };
+  const { data, ready, changeData, storageError } = useProcurementData(canWrite, denyChange);
   const [projectId, setProjectId] = useState(allProjects);
   const [tab, setTab] = useState('home');
   const [filters, setFilters] = useState(defaultFilters);
   const [dialog, setDialog] = useState(null);
   const [reportProjectId, setReportProjectId] = useState(null);
-  const [notice, setNotice] = useState(null);
-  const [zoom, setZoom] = useState(100);
-  const { lang, dir, toggleLang } = usePortalLanguage();
+  const [zoom, setZoom] = useState(120);
   const [installEvent, setInstallEvent] = useState(null);
   const [hideInstall, setHideInstall] = useState(false);
   const importInput = useRef(null);
@@ -83,12 +93,16 @@ export default function ProcurementPortal() {
   }, []);
 
   useEffect(() => {
-    if (!notice) return;
-    const timeout = setTimeout(() => setNotice(null), notice.undo ? 8000 : 4000);
-    return () => clearTimeout(timeout);
-  }, [notice]);
+    if (storageError) toast.error(storageError);
+  }, [storageError, toast]);
 
-  function notify(message, undo, tone = 'info') { setNotice({ message, undo, tone }); }
+  function notify(message, undo, tone = 'info') {
+    toast.show({
+      message,
+      tone,
+      action: undo ? { label: 'Undo · تراجع', onClick: undo } : null,
+    });
+  }
 
   function go(next) {
     if (currentTab() !== next) history.replaceState(history.state, '', `#${next}`);
@@ -114,7 +128,7 @@ export default function ProcurementPortal() {
   }
   function show(type, extra = {}) {
     if (!canWrite && ['project', 'order', 'shipment', 'rates', 'remove'].includes(type)) {
-      setReadOnlyPopup(true);
+      denyChange();
       return;
     }
     setDialog({ type, ...extra });
@@ -252,13 +266,12 @@ export default function ProcurementPortal() {
         <PortalHeader canWrite={canWrite} ready={ready} supplierCount={supplierGroups.size} zoom={zoom} changeZoom={changeZoom} show={show}
           toggleLang={toggleLang}
           exportCsv={() => downloadCsv(`po-tracker-${project?.id || 'all-projects'}-${toISODate(todayUTC())}.csv`, exportOrders(visibleOrders, projects, rates))}
-          importCsv={() => canWrite ? importInput.current.click() : setReadOnlyPopup(true)} />
+          importCsv={() => canWrite ? importInput.current.click() : denyChange()} />
         <input ref={importInput} type="file" accept=".csv,text/csv" aria-label={lang === 'ar' ? 'استيراد أوامر الشراء من ملف CSV' : 'Import purchase orders from CSV'} onChange={uploadOrders} hidden />
         <main className="mx-auto max-w-[1400px] px-5 py-6">
-          {storageError && <Notice tone="error" className={`mb-4 ${dialog ? 'fixed top-4 inset-x-4 z-[9999]' : ''}`}>{storageError}</Notice>}
           {isHome ? <>
             <HomeMessages projects={projects} followUps={followUps} supplierGroups={supplierGroups} hideInstall={hideInstall} dismissInstall={dismissInstall} show={show} />
-            <ProjectTiles projects={projects} orders={orders} shipments={shipments} rates={rates} openProject={selectProject} addProject={() => show('project')} />
+            <ProjectTiles projects={projects} orders={orders} shipments={shipments} rates={rates} openProject={selectProject} addProject={isProjectRestricted ? undefined : () => show('project')} />
           </> : <>
             <DetailBar project={project} projects={projects} tab={tab} orderCount={projectOrders.length}
               overdue={projectOrders.filter((order) => derivePO(order).statusCategory === 'Overdue').length}
@@ -277,16 +290,6 @@ export default function ProcurementPortal() {
           <PortalFooter count={projects.length} />
         </main>
       </div>
-      <ReadOnlyModal open={readOnlyPopup} onClose={() => setReadOnlyPopup(false)} lang={lang} />
-      {notice && <div className="fixed bottom-5 inset-x-4 z-[200] mx-auto max-w-md">
-        <Notice tone={notice.tone} lang={lang} className="shadow-lg" onDismiss={() => setNotice(null)}>
-          <div className="flex flex-wrap items-center gap-2">
-            <span>{notice.message}</span>
-            {notice.undo && <button className="rounded-md border border-current px-2 py-1 text-xs font-semibold hover:bg-black/5"
-              type="button" onClick={notice.undo}>Undo · تراجع</button>}
-          </div>
-        </Notice>
-      </div>}
       {dialog?.type === 'project' && <ProjectForm project={dialog.record} close={close} save={(record) => saveRecord('projects', record, dialog.record ? 'Project saved.' : 'Project created', (saved) => setProjectId(saved.id))} />}
       {dialog?.type === 'order' && <PurchaseOrderForm projects={projects} defaultProject={projectId} close={close} save={(record) => saveRecord('orders', record, 'Purchase order added')} />}
       {dialog?.type === 'shipment' && <ShipmentForm order={dialog.order} orders={projectOrders} close={close} save={(record) => saveRecord('shipments', record, 'تم التحويل لتقرير الشحنات · Added to shipments')} />}

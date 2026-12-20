@@ -1,58 +1,82 @@
+import { useId } from 'react';
+import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
+import { FieldError, invalidField } from '@/components/FormErrors';
+import { financeSchema, FinanceValidationError } from '@/lib/financeRules';
 import { useLang, useState, useT } from '../translations';
 import { DEPTS, ENTITY_META, STATUS, accDate, deptName, entName, num, ymd } from '../model';
 import { Button, N, StageSelect } from './controls';
 import { Icon } from './Icon';
 
-function useInline(e, t = []) {
-  const [s, o] = useState(!1),
-    [r, c] = useState({}),
-    [a, i] = useState(!1),
-    n = (h, $) => {
-      var T;
-      return r[h.id] && $ in r[h.id] ? r[h.id][$] : (T = h[$]) != null ? T : '';
-    },
-    u = (h, $, T) =>
-      c((L) => ({
-        ...L,
-        [h.id]: {
-          ...(L[h.id] || {}),
-          [$]: T,
-        },
-      })),
-    d = Object.keys(r),
-    b = (h) => {
-      const $ = {
-        ...h,
-        ...(r[h.id] || {}),
-      };
-      return (
-        t.forEach((T) => {
-          $[T] = num($[T]);
-        }),
-        $
-      );
-    },
-    S = async (h) => {
-      i(!0);
-      try {
-        const $ = h.filter((T) => r[T.id]).map(b);
-        for (let T = 0; T < $.length; T += 10) await Promise.all($.slice(T, T + 10).map((L) => e(L)));
-        return (c({}), $.length);
-      } finally {
-        i(!1);
+function useInline(saveRow, collection) {
+  const canWrite = useDashboardWriteAccess();
+  const lang = useLang();
+  const prefix = useId();
+  const [on, setOn] = useState(false);
+  const [changes, setChanges] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [invalid, setInvalid] = useState(null);
+  const schema = financeSchema(collection);
+  const merged = (row) => ({ ...row, ...changes[row.id] });
+
+  function set(row, field, value) {
+    if (!canWrite) return;
+    setChanges((prev) => ({ ...prev, [row.id]: { ...prev[row.id], [field]: value } }));
+    if (invalid?.id === row.id) setInvalid(null);
+  }
+
+  function discard() {
+    setChanges({});
+    setInvalid(null);
+  }
+
+  function feedback(row, field) {
+    if (!invalid || invalid.id !== row.id || invalid.field !== field) return null;
+    return { id: prefix + '-' + field, messages: [invalid.reason], lang };
+  }
+
+  async function save(rows) {
+    if (!canWrite) return 0;
+    const pending = [];
+    // Check every edited row before the first request, including rows hidden by filters.
+    for (const [index, row] of rows.entries()) {
+      if (!Object.hasOwn(changes, row.id)) continue;
+      const values = merged(row);
+      const result = schema.safeParse(values);
+      if (!result.success) {
+        const issue = result.error.issues[0];
+        const field = issue.path[0];
+        setInvalid({ id: row.id, field, reason: issue.message });
+        const rowLabel = lang === 'ar' ? 'الصف ' : 'Row ';
+        throw new FinanceValidationError(rowLabel + (index + 1), issue);
       }
-    };
+      pending.push({ ...values, ...result.data });
+    }
+    setBusy(true);
+    try {
+      for (let i = 0; i < pending.length; i += 10) {
+        await Promise.all(pending.slice(i, i + 10).map(saveRow));
+      }
+      discard();
+      return pending.length;
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return {
-    on: s,
-    setOn: o,
-    val: n,
-    set: u,
-    dirty: d.length,
-    isDirty: (h) => !!r[h.id],
-    save: S,
-    discard: () => c({}),
-    merged: b,
-    busy: a,
+    canWrite,
+    on: canWrite && on,
+    setOn,
+    set,
+    save,
+    discard,
+    merged,
+    busy,
+    feedback,
+    dirty: Object.keys(changes).length,
+    isDirty: (row) => Object.hasOwn(changes, row.id),
+    val: (row, field) =>
+      Object.hasOwn(changes[row.id] ?? {}, field) ? changes[row.id][field] : (row[field] ?? ''),
   };
 }
 
@@ -72,38 +96,50 @@ function EI({
 }) {
   var d;
   const u = o === 'num';
+  const error = e.feedback(t, s);
   return (
-    <input
-      className={`${cellIn} ${u ? 'tnum' : ''} ${r}`}
-      type={u ? 'text' : o}
-      inputMode={u ? 'decimal' : void 0}
-      dir={u || a ? 'ltr' : void 0}
-      list={c}
-      placeholder={i}
-      value={(d = e.val(t, s)) != null ? d : ''}
-      onChange={(b) => {
-        (e.set(t, s, b.target.value), n && n(b.target.value));
-      }}
-      aria-label={s}
-    />
+    <>
+      <input
+        disabled={e.busy}
+        {...invalidField(error)}
+        className={`${cellIn} ${u ? 'tnum' : ''} ${r}`}
+        type={u ? 'text' : o}
+        inputMode={u ? 'decimal' : void 0}
+        dir={u || a ? 'ltr' : void 0}
+        list={c}
+        placeholder={i}
+        value={(d = e.val(t, s)) != null ? d : ''}
+        onChange={(b) => {
+          (e.set(t, s, b.target.value), n && n(b.target.value));
+        }}
+        aria-label={s}
+      />
+      <FieldError feedback={error} />
+    </>
   );
 }
 
 function ES({ ed: e, r: t, f: s, options: o, w: r = '' }) {
   const c = e.val(t, s);
+  const error = e.feedback(t, s);
   return (
-    <select
-      className={`${cellIn} ${r}`}
-      value={c == null ? '' : c}
-      onChange={(a) => e.set(t, s, a.target.value === '' ? null : a.target.value)}
-      aria-label={s}
-    >
-      {o.map(([a, i]) => (
-        <option key={String(a)} value={a == null ? '' : a}>
-          {i}
-        </option>
-      ))}
-    </select>
+    <>
+      <select
+        disabled={e.busy}
+        {...invalidField(error)}
+        className={`${cellIn} ${r}`}
+        value={c == null ? '' : c}
+        onChange={(a) => e.set(t, s, a.target.value === '' ? null : a.target.value)}
+        aria-label={s}
+      >
+        {o.map(([a, i]) => (
+          <option key={String(a)} value={a == null ? '' : a}>
+            {i}
+          </option>
+        ))}
+      </select>
+      <FieldError feedback={error} />
+    </>
   );
 }
 
@@ -132,7 +168,11 @@ function EditToggle({ ed: e, rows: t, run: s }) {
         variant={'outline'}
         disabled={e.busy}
         onClick={() => {
-          e.dirty ? r().then(() => e.setOn(!1)) : e.setOn(!1);
+          if (!e.dirty) e.setOn(false);
+          else
+            r().then((saved) => {
+              if (saved) e.setOn(false);
+            });
         }}
       >
         <Icon name={'Check'} size={16} />
@@ -140,7 +180,7 @@ function EditToggle({ ed: e, rows: t, run: s }) {
       </Button>
     </div>
   ) : (
-    <Button variant={'outline'} onClick={() => e.setOn(!0)}>
+    <Button variant="outline" disabled={!e.canWrite} onClick={() => e.setOn(true)}>
       <Icon name={'PencilLine'} size={16} />
       {o('ieOn')}
     </Button>
@@ -183,9 +223,12 @@ function AccountEditRow({ ed: e, a: t }) {
           className={cellIn}
           type={'date'}
           aria-label={'balanceDate'}
+          disabled={e.busy}
+          {...invalidField(e.feedback(t, 'balanceDate'))}
           value={e.val(t, 'balanceDate') || accDate(t)}
           onChange={(c) => e.set(t, 'balanceDate', c.target.value)}
         />
+        <FieldError feedback={e.feedback(t, 'balanceDate')} />
       </td>
       <td className={'px-2 py-1.5'}>
         <EI ed={e} r={t} f={'name'} />

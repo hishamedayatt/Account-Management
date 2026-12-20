@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, Globe, Lock, LogIn, User } from 'lucide-react';
 import { FieldError, invalidField, useFormValidation } from '@/components/FormErrors';
-import { Notice } from '@/components/Notice';
+import { useToast } from '@/components/Toast';
 import { loginForm } from '@/lib/formValidation';
 import { usePortalLanguage } from '@/lib/i18n/usePortalLanguage';
 
@@ -51,12 +51,11 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const toast = useToast();
   const { validate, feedback } = useFormValidation(loginForm, lang);
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError('');
     const values = validate({ username, password });
     if (!values) return;
     setLoading(true);
@@ -68,13 +67,14 @@ export default function LoginPage() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        setError(data.error || t.loginFailed);
+        toast.error(data.error || t.loginFailed);
         return;
       }
+      toast.success(lang === 'ar' ? 'تم تسجيل الدخول بنجاح' : 'Signed in successfully');
       router.replace(data.redirectTo || '/');
       router.refresh();
     } catch (err) {
-      setError(err?.message || t.networkError);
+      toast.error(err?.message || t.networkError);
     } finally {
       setLoading(false);
     }
@@ -115,8 +115,6 @@ export default function LoginPage() {
           <p className="mt-1 text-sm text-slate-500">
             {t.subtitle}
           </p>
-
-          {error && <Notice tone="error" lang={lang} className="mt-4" onDismiss={() => setError('')}>{error}</Notice>}
 
           <form noValidate onSubmit={handleSubmit} className="mt-5 flex flex-col gap-4">
             <div>

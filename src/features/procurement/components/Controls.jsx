@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { FieldError, invalidField } from '@/components/FormErrors';
 
-export function Dialog({ title, subtitle, description, close, children, wide, bare, maxWidth }) {
+export function Dialog({ title, subtitle, description, close, closeLabel, children, wide, bare, maxWidth }) {
   const element = useRef(null);
   const id = useId();
   useEffect(() => {
@@ -27,7 +27,11 @@ export function Dialog({ title, subtitle, description, close, children, wide, ba
           {description && <p className="mt-1 text-[12.5px]" style={{ color: 'var(--ink-3)' }}>{description}</p>}
         </div>
         {subtitle && <span className="text-[12px]" style={{ color: 'var(--ink-3)' }}>{subtitle}</span>}
-        {!bare && <button className="btn btn-sm btn-ghost" type="button" onClick={close} aria-label="Close dialog">✕</button>}
+        {(!bare || closeLabel) && (
+          <button className="btn btn-sm btn-ghost" type="button" onClick={close} aria-label={closeLabel || 'Close dialog'}>
+            <span aria-hidden="true">✕</span>{closeLabel}
+          </button>
+        )}
       </header>
       {bare ? children : <div className="p-5">{children}</div>}
     </dialog>

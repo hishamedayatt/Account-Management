@@ -1,21 +1,8 @@
 import { z } from 'zod';
 import { VALID_ROLES } from './auth/rbac';
 
-export const requiredText = z.string({ error: 'required' }).trim().min(1, { error: 'required' });
-export const validEmail = z.email({ error: 'email' });
-export const optionalDate = z.union([z.iso.date(), z.literal('')], { error: 'date' }).nullish();
-
-export function numberInput(schema, { empty, grouped = false } = {}) {
-  return z.preprocess(value => {
-    if (value == null || (typeof value === 'string' && !value.trim())) return empty;
-    if (typeof value !== 'string') return value;
-    const text = value.trim();
-    const normalized = grouped && /^[+-]?\d{1,3}(,\d{3})+(\.\d*)?$/.test(text)
-      ? text.replaceAll(',', '')
-      : text;
-    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized) ? Number(normalized) : NaN;
-  }, schema);
-}
+import { requiredText, validEmail } from './financeRules';
+export { requiredText, validEmail, optionalDate, numberInput } from './financeRules';
 
 export const loginForm = z.object({
   username: requiredText,

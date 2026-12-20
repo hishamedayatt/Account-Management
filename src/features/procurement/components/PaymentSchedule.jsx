@@ -15,7 +15,7 @@ const notes = {
 };
 
 export function PaymentTile({ label, value, context, tone = 'ink' }) {
-  return <div className="pm-tile"><div className="t">{label}</div><div className="v num" style={{ color: `var(--${tone})` }}>{value}</div><div className="c">{context}</div></div>;
+  return <div className="pm-tile"><div className="t">{label}</div><div className="v num" style={{ color: `var(--${tone})`, '--chars': value.length }}>{value}</div><div className="c">{context}</div></div>;
 }
 
 function PaymentRows({ bucket, findProject, today }) {

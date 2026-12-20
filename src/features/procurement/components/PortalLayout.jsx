@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { useCurrentUser } from '@/lib/auth/useCurrentUser';
+import { canAccessModule, homePathForRole } from '@/lib/auth/rbac';
 import { daysBetween, parseDateInput, todayUTC } from '../model';
 import { ProcurementLogo, projectColor, projectIcon } from './ProjectOverview';
 import { useProcT } from '../i18n';
@@ -11,6 +13,7 @@ export const projectTabs = [
 
 export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, toggleLang }) {
   const { dict, p } = useProcT();
+  const authUser = useCurrentUser();
   const [open, setOpen] = useState(false);
   const menu = useRef(null);
   useEffect(() => {
@@ -39,8 +42,12 @@ export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom,
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link className="btn btn-sm" href="/accounts">{p('Finance', 'المالية')}</Link>
-          <Link className="btn btn-sm hub-back" href="/">{dict.backToHub}</Link>
+          {authUser && canAccessModule(authUser.role, 'finance') && (
+            <Link className="btn btn-sm" href="/accounts">{p('Finance', 'المالية')}</Link>
+          )}
+          {authUser && homePathForRole(authUser.role) === '/' && (
+            <Link className="btn btn-sm hub-back" href="/">{dict.backToHub}</Link>
+          )}
           {/* <span id="syncBadge" className={`pill ${ready ? 'amber' : 'muted'}`}><i className="dot" /><span>{ready ? (canWrite ? dict.localSaved : dict.readOnly) : dict.connecting}</span></span> */}
           <button className="btn btn-sm btn-accent" id="btnFollowups" title="Review suppliers due for the 15-day follow-up" type="button" onClick={() => show('follow-ups')}>📧 {dict.followUps} <span className="num">{supplierCount > 0 ? `(${supplierCount})` : ''}</span></button>
           <button className="btn btn-sm" id="btnReport" title="Weekly summary report to the project manager" type="button" onClick={() => show('report')}>📊 {dict.weeklyReport}</button>

@@ -1,6 +1,18 @@
+import { reviewBankLimits } from './bankLimits';
+import { validateFinanceRecord } from '@/lib/financeRules';
 import { useEffect, useMemo, useRef, useState } from '../translations';
 import { setLinks, uid, virtualLiabs } from '../model';
 import { getAccountsDatabase } from './accountsDatabase';
+
+// Validate the entire replacement before deleting old records or scheduling any writes.
+function checkRows(collection, rows) {
+  const seen = new Set();
+  for (const row of rows) {
+    validateFinanceRecord(collection, row.id, row);
+    if (seen.has(row.id)) throw new Error('Duplicate record ID');
+    seen.add(row.id);
+  }
+}
 
 const FINANCE_REFRESH_MS = 30_000;
 
@@ -161,6 +173,7 @@ function useStore(canWrite, denyChange) {
       };
     return {
       replaceRegsnap: async (B) => {
+        checkRows('regsnap', B);
         const P = {
           ...(n || {}),
           syncedAt: new Date().toISOString(),
@@ -179,6 +192,7 @@ function useStore(canWrite, denyChange) {
         } else (T(B), u(P));
       },
       adoptMany: async (B) => {
+        checkRows('guarantees', B.filter(item => item.op !== 'del').map(item => item.row));
         if (C()) {
           const P = j.current;
           await w(B, (M) =>
@@ -202,6 +216,7 @@ function useStore(canWrite, denyChange) {
           });
       },
       replaceInvoices: async (B, P, M) => {
+        checkRows('invoices', B);
         const F = {
           summary: P,
           fileName: M || '',
@@ -235,6 +250,7 @@ function useStore(canWrite, denyChange) {
       saveTender: (B) => y('tenders', B, setTn),
       deleteTender: (B) => m('tenders', B, setTn),
       replaceTenders: async (dp, B, X = []) => {
+        checkRows('tenders', B);
         const F = new Set(B.map((f) => f.id)),
           gone = tn.filter((f) => f.dept === dp && !F.has(f.id) && (!f.manual || X.includes(f.id)));
         if (C()) {
@@ -305,6 +321,8 @@ function useStore(canWrite, denyChange) {
       },
       deleteLiability: (B) => m('liabilities', B, c),
       replaceAll: async (B, P) => {
+        checkRows('accounts', B);
+        checkRows('liabilities', P);
         if (C()) {
           const M = j.current;
           (await w(s, (F) => M.collection('accounts').doc(F.id).delete()),
@@ -314,6 +332,7 @@ function useStore(canWrite, denyChange) {
         } else (o(B), c(P));
       },
       replaceGuarantees: async (B) => {
+        checkRows('guarantees', B);
         const P = {
           ...(n || {}),
           syncedAt: new Date().toISOString(),
@@ -346,6 +365,7 @@ function useStore(canWrite, denyChange) {
     return Object.fromEntries(Object.keys(E).map((key) => [key, denied]));
   }, [E, e, canWrite, denyChange]);
   useMemo(() => setLinks(a, r), [a, r]);
+  const limits = useMemo(() => reviewBankLimits(n), [n]);
   const vL = useMemo(() => virtualLiabs(a, r), [a, r]),
     effL = useMemo(() => (vL.length ? [...r, ...vL] : r), [r, vL]);
   return {
@@ -355,7 +375,8 @@ function useStore(canWrite, denyChange) {
     accounts: s,
     liabilities: effL,
     guarantees: a,
-    meta: n,
+    meta: limits.meta,
+    duplicateLimits: limits.duplicates,
     invoices: d,
     invMeta: S,
     regsnap: $,

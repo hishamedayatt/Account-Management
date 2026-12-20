@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { fmtDate, parseDateInput } from '../model';
+import { useProcT } from '../i18n';
 import { mailto, validRecipients } from '../recipientEmail';
 import { buildWeeklyEmail, buildWeeklyReport, daysSinceReport } from '../weeklyReport';
 import { downloadWeeklyReportPdf } from '../weeklyReportPdf';
@@ -11,20 +12,22 @@ const border = { borderColor: 'var(--line)' };
 const isDue = (days) => days === null || days >= 7;
 
 function ProjectReportCard({ project, selected, checked, choose, check, saveEmail }) {
+  const { p } = useProcT();
   const [email, setEmail] = useState(project.pmEmail || '');
   useEffect(() => { setEmail(project.pmEmail || ''); }, [project.pmEmail]);
   const days = daysSinceReport(project.lastReportSent);
   return <div className={`rp-proj${selected ? ' sel' : ''}`} onClick={(event) => {
     if (!event.target.closest('input, button')) choose();
   }}>
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex items-center gap-2 font-semibold">
-        <input type="checkbox" aria-label={`Select report for ${project.name}`} checked={checked} disabled={!validRecipients(project.pmEmail)} onChange={(event) => check(event.target.checked)} />
-        <button type="button" className="rp-name text-left" aria-pressed={selected} onClick={choose}>{project.name}</button>
-      </div>
-      <span className={`pill ${isDue(days) ? 'amber' : 'good'}`} style={{ fontSize: 11 }}>{isDue(days) ? 'due · مستحق' : `sent ${days}d ago`}</span>
+    <div className="rp-project-title">
+      <input type="checkbox" aria-label={`Select report for ${project.name}`} checked={checked} disabled={!validRecipients(project.pmEmail)} onChange={(event) => check(event.target.checked)} />
+      <button type="button" className="rp-name" aria-pressed={selected} onClick={choose}><bdi>{project.name}</bdi></button>
+      <span className={`pill ${isDue(days) ? 'amber' : 'good'}`}>{isDue(days) ? p('Due', 'مستحق') : p('Sent', 'تم الإرسال')}</span>
     </div>
-    <div className="mt-1 text-[11.5px]" style={muted}>{project.code} · last sent: {fmtDate(parseDateInput(project.lastReportSent)) || 'never'}</div>
+    <div className="mt-1 text-[11.5px]" style={muted}>
+      {project.code && <><bdi>{project.code}</bdi> · </>}
+      {project.lastReportSent ? <>{p('Last sent', 'آخر إرسال')} <bdi>{fmtDate(parseDateInput(project.lastReportSent))}</bdi></> : p('Never sent', 'لم يُرسل بعد')}
+    </div>
     <input type="text" className="rp-pm" dir="auto" aria-label={`Project manager email for ${project.name}`} placeholder="Project manager email · بريد مدير المشروع" value={email} onChange={(event) => setEmail(event.target.value)} onBlur={async () => {
       if (!await saveEmail(email.trim())) setEmail(project.pmEmail || '');
     }} />
@@ -32,6 +35,7 @@ function ProjectReportCard({ project, selected, checked, choose, check, saveEmai
 }
 
 export function WeeklyReport({ projects, orders, rates, projectId, chooseProject, close, recordReport, saveProjectDetails }) {
+  const { p } = useProcT();
   const [checked, setChecked] = useState({});
   const [status, setStatus] = useState('');
   const [showDrafts, setShowDrafts] = useState(false);
@@ -86,44 +90,52 @@ export function WeeklyReport({ projects, orders, rates, projectId, chooseProject
   }
 
   return <Dialog
-    title="Weekly Project Report · التقرير الأسبوعي لمدير المشروع"
-    description="Set each project manager’s email once. A report is due every 7 days. The portal reminds you at the top of the page, and you can open the report email in your mail app."
-    close={close} maxWidth={1100} bare
+    title={p('Weekly Project Report', 'التقرير الأسبوعي لمدير المشروع')}
+    close={close} closeLabel={p('Close', 'إغلاق')} maxWidth={1440} bare
   >
+    <p className="rp-help text-[12.5px]" style={muted}>
+      {p('Choose a project to preview its report. Check projects to draft email summaries, or download the full report as a PDF.',
+        'اختر مشروعًا لمعاينة تقريره. حدّد المشاريع لإعداد ملخصات بالبريد الإلكتروني، أو حمّل التقرير الكامل بصيغة PDF.')}
+    </p>
     <div className="rp-grid p-5">
-      <div className="flex flex-col gap-2" id="rpProjects">{projects.map((item) => (
-        <ProjectReportCard key={item.id} project={item} selected={item.id === project?.id} checked={willEmail(item)}
-          check={(value) => setChecked((current) => ({ ...current, [item.id]: value }))}
-          choose={() => chooseProject(item.id)} saveEmail={(email) => saveEmail(item, email)} />
-      ))}</div>
-      <div>
-        <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="text-[12px] font-semibold uppercase" style={{ ...muted, letterSpacing: '.05em' }}>Preview · معاينة</span>
-          <button className="btn btn-sm" type="button" disabled={!report || downloading} onClick={saveDownload}>{downloading ? 'Preparing PDF…' : 'Download PDF'}</button>
+      <section className="rp-panel">
+        <div className="rp-toolbar">
+          <h3>{p('Projects', 'المشاريع')} ({projects.length})</h3>
+          <span>{p(`${selected.length} selected`, `المحدد ${selected.length}`)}</span>
         </div>
-        <div className="mb-2 text-[11.5px]" style={muted}>The email is a short summary: delivered POs (count &amp; value) and a table of POs under execution with their outstanding amounts, plus a link to the portal. Use <b>Download PDF</b> to save the full report. · الإيميل ملخص: أوامر الشراء الموردة (العدد والقيمة) وجدول أوامر الشراء تحت التنفيذ ومستحقاتها، مع رابط البوابة. استخدم زر تحميل PDF لحفظ التقرير الكامل.</div>
-        <div id="rpPreview" className="rp-preview">
+        <div className="flex flex-col gap-2" id="rpProjects">{projects.map((item) => (
+          <ProjectReportCard key={item.id} project={item} selected={item.id === project?.id} checked={willEmail(item)}
+            check={(value) => setChecked((current) => ({ ...current, [item.id]: value }))}
+            choose={() => chooseProject(item.id)} saveEmail={(email) => saveEmail(item, email)} />
+        ))}</div>
+      </section>
+      <section className="rp-panel">
+        <div className="rp-toolbar">
+          <h3>{p('Preview', 'معاينة')}</h3>
+          <button className="btn btn-sm" type="button" disabled={!report || downloading} onClick={saveDownload}>{downloading ? p('Preparing PDF…', 'جارٍ التجهيز…') : p('Download PDF', 'تحميل PDF')}</button>
+        </div>
+        <div id="rpPreview" className="rp-preview" dir="ltr" key={project?.id}>
           {report ? <WeeklyReportDocument report={report} documentRef={documentRef} /> : <p className="p-5" style={muted}>Add a project to prepare its weekly report.</p>}
         </div>
-      </div>
+      </section>
     </div>
-    {showDrafts && selected.length > 1 && <div className="flex flex-col gap-2 px-5 pb-4">
+    {showDrafts && selected.length > 1 && <div className="rp-drafts flex flex-col gap-2 px-5 pb-4">
       {selected.map((item) => <div className="flex flex-wrap items-center justify-between gap-2" key={item.id}>
-        <span>{item.name}</span><div className="flex flex-wrap gap-2">
-          <a className="btn btn-sm btn-accent" href={draftFor(item)}>Draft · {item.name}</a>
-          <button className="btn btn-sm" type="button" onClick={() => markSent(item)}>Mark as Sent · تسجيل الإرسال</button>
+        <bdi>{item.name}</bdi>
+        <div className="flex flex-wrap gap-2">
+          <a className="btn btn-sm btn-accent" href={draftFor(item)} aria-label={p(`Open draft for ${item.name}`, `فتح مسودة ${item.name}`)}>{p('Open draft', 'فتح المسودة')}</a>
+          <button className="btn btn-sm" type="button" onClick={() => markSent(item)} aria-label={p(`Mark ${item.name} as sent`, `تسجيل إرسال تقرير ${item.name}`)}>{p('Mark as Sent', 'تسجيل الإرسال')}</button>
         </div>
       </div>)}
     </div>}
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t p-5" style={border}>
+    <div className="rp-actions flex flex-wrap items-center justify-between gap-2 border-t p-5" style={border}>
       <span className="text-[12.5px]" role="status" style={{ color: 'var(--ink-2)' }}>{status}</span>
       <div className="flex flex-wrap gap-2">
-        <button className="btn" type="button" onClick={close}>Close</button>
         {selected.length === 1 ? <>
-          <button className="btn" type="button" onClick={() => markSent(selected[0])}>Mark as Sent · تسجيل الإرسال</button>
-          <a className="btn btn-accent" href={draftFor(selected[0])} aria-label={`Draft · ${selected[0].name}`}>📊 Open 1 report draft · فتح المسودة</a>
+          <button className="btn" type="button" onClick={() => markSent(selected[0])}>{p('Mark as Sent', 'تسجيل الإرسال')}</button>
+          <a className="btn btn-accent" href={draftFor(selected[0])} aria-label={`Draft · ${selected[0].name}`}>{p('Open 1 report draft', 'فتح المسودة')}</a>
         </> : <button className="btn btn-accent" type="button" disabled={!selected.length} aria-expanded={showDrafts} onClick={() => setShowDrafts(!showDrafts)}>
-          📊 Open {selected.length} report drafts · فتح المسودات
+          {p(`Open ${selected.length} report drafts`, `فتح المسودات (${selected.length})`)}
         </button>}
       </div>
     </div>

@@ -40,31 +40,30 @@ function tileStats(orders, shipments, rates) {
   };
 }
 
-function TileProgress({ label, value, color, second }) {
-  return <>
-    <div className="pt-bar" style={second ? { marginTop: 8 } : undefined}><span>{label}</span><b className="num">{percent(value)}</b></div>
-    <div className="pt-track"><i style={{ width: `${Math.max(0, Math.min(100, value))}%`, background: color }} /></div>
-  </>;
-}
-
 function ProjectTile({ title, code, icon, color, stats, open, all }) {
   const { dict } = useProcT();
+  const hasBadges = stats.due > 0 || stats.shipping > 0 || stats.late > 0;
   return (
     <button className={`ptile${all ? ' all' : ''}`} type="button" style={{ '--pc': color }} onClick={open}>
-      <div className="pt-top"><div className="pt-ico">{icon}</div><div><div className="pt-name">{title}</div><div className="pt-code num">{code}</div></div></div>
-      <div><div className="pt-val num">{shortMoney(stats.total)} <small>SAR · {stats.count} PO</small></div></div>
-      <div>
-        <TileProgress label={dict.deliveredLabel} value={stats.deliveredPct} color="var(--good)" />
-        <TileProgress label={dict.paidLabel} value={stats.paidPct} color="var(--info)" second />
+      <div className="pt-head"><div className="pt-ico">{icon}</div></div>
+      <div className="pt-name">{title}</div>
+      {code ? <div className="pt-code num">{code}</div> : null}
+      <div className="pt-desc">
+        {shortMoney(stats.total)} SAR · {stats.count} PO{stats.count === 1 ? '' : 's'} · {dict.deliveredSummary(percent(stats.deliveredPct))}
       </div>
-      <div className="pt-chips">
-        <span className="pt-chip">📋 {stats.active} {dict.activeChip}</span>
-        {stats.overdue > 0 && <span className="pt-chip crit">⚠ {stats.overdue} {dict.overdueChip}</span>}
-        {stats.due > 0 && <span className="pt-chip amb">📧 {stats.due} {dict.followupChip}</span>}
-        {stats.shipping > 0 && <span className="pt-chip inf">🚢 {stats.shipping} {dict.shippingChip}</span>}
-        {stats.late > 0 && <span className="pt-chip crit">⏱ {stats.late} {dict.lateShipChip}</span>}
+      <div className="pt-div" />
+      <div className="pt-stats">
+        <div className="pt-stat"><b className="num">{stats.active}</b><span>{dict.activePos}</span></div>
+        <div className="pt-stat"><b className="num" style={stats.overdue ? { color: 'var(--critical)' } : undefined}>{stats.overdue}</b><span>{dict.overduePos}</span></div>
       </div>
-      <div className="pt-open">{dict.openDetails}</div>
+      {hasBadges && (
+        <div className="pt-chips">
+          {stats.due > 0 && <span className="pt-chip amb">📧 {stats.due} {dict.followupChip}</span>}
+          {stats.shipping > 0 && <span className="pt-chip inf">🚢 {stats.shipping} {dict.shippingChip}</span>}
+          {stats.late > 0 && <span className="pt-chip crit">⏱ {stats.late} {dict.lateShipChip}</span>}
+        </div>
+      )}
+      <div className="pt-cta">{dict.openProject}</div>
     </button>
   );
 }
@@ -92,7 +91,7 @@ export function ProjectTiles({ projects, orders, shipments, rates, openProject, 
             stats={tileStats(orders.filter((order) => order.projectId === project.id), shipments.filter((shipment) => shipment.projectId === project.id), rates)} open={() => openProject(project.id)} />
         ))}
         <ProjectTile title={dict.allProjects} code={dict.projectsCount(projects.length)} icon="📚" color="var(--ink-2)" stats={all} open={() => openProject('__all__')} all />
-        <button className="ptile add" id="tileAdd" type="button" onClick={addProject}><div className="pt-ico">＋</div>{dict.addProject}</button>
+        {addProject && <button className="ptile add" id="tileAdd" type="button" onClick={addProject}><div className="pt-ico">＋</div>{dict.addProject}</button>}
       </div>
     </div>
   );
@@ -138,7 +137,7 @@ function KpiStrip({ orders, rates }) {
       <div key={label} className="relative p-4" style={{ background: 'var(--surface)' }}>
         <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: `var(--${stripe})` }} />
         <div className="text-[10.5px] font-semibold uppercase tracking-[.07em]" style={{ color: 'var(--ink-3)' }}>{label}</div>
-        <div className="num mt-2 text-[19px] font-semibold" style={{ color: `var(--${tone || 'ink'})` }}>{value}</div>
+        <div className="num mt-2 font-semibold" style={{ color: `var(--${tone || 'ink'})`, '--chars': String(value).length }}>{value}</div>
         <div className="mt-1 text-[11.5px]" style={{ color: 'var(--ink-2)' }}>{context}</div>
       </div>
     ))}

@@ -110,6 +110,17 @@ test('production portal permissions, initialization and concurrent saves', async
   await check('/api/users','POST',400,adminCookie,{name:'Bad email',email:'missing-at',password,department:'QA',role:'viewer'});
   await check('/api/users','POST',400,adminCookie,{name:'Bad role',email:'bad@qa.invalid',password,department:'QA',role:'owner'});
   const add = (role) => check('/api/users','POST',201,adminCookie,{ name:role,email:role+'@qa.invalid',password,department:'QA',role });
+  await t.test('Super Admin status is locked for the current and other administrators', async () => {
+    const { user: other } = await add('superuser');
+    const { users } = await check('/api/users','GET',200,adminCookie);
+    const self = users.find(u => u.email === admin);
+    await check('/api/users/'+self.id,'PATCH',403,adminCookie,{active:false});
+    await check('/api/users/'+other.id,'PATCH',403,adminCookie,{active:false});
+    await check('/api/users/'+other.id,'PATCH',403,adminCookie,{role:'viewer',active:false});
+    const { user: unchanged } = await check('/api/users/'+other.id,'PATCH',200,adminCookie,{name:'Second Admin'});
+    assert.equal(unchanged.active, true);
+    assert.equal(unchanged.role, 'superuser');
+  });
   const { user } = await add('finance');
   await add('viewer');
   await add('procurement');
@@ -132,15 +143,18 @@ test('production portal permissions, initialization and concurrent saves', async
   const importPath = '/api/admin/finance-import';
   const backup = {
     exportedAt: '2026-12-07', manifest: { totalDocuments: 4, counts: { accounts: 1, regsnap: 1, meta: 1, alertlog: 1 } },
-    bankAccounts: [{ id: 'original', available: 100 }], registerSnapshot: [{ id: 'register-row', amount: 10 }],
-    settings: { alerts: { lead: 7 } }, alertLog: [{ id: 'alert-1', liabId: 'original' }],
+    bankAccounts: [{ id: 'original', bank: 'Bank', name: 'Current', available: '١٠٠' }], registerSnapshot: [{ id: 'register-row', beneficiary: 'Client', bank: 'Bank', amount: 10 }],
+    settings: { alerts: { to: 'qa@example.test', lead: 7 } }, alertLog: [{ id: 'alert-1', liabId: 'original' }],
   };
   for (const cookie of [finance, procurement, viewer]) await check(importPath,'POST',403,cookie,backup);
   await check(importPath,'POST',401,null,backup);
-  await check(importPath,'POST',400,adminCookie,{bankAccounts:[{id:'valid'},{name:'missing ID'}]});
-  await check(importPath,'POST',400,adminCookie,{bankAccounts:[{id:'same'},{id:'same'}]});
+  await check(importPath,'POST',400,adminCookie,{bankAccounts:[{id:'valid',name:'A',bank:'B'},{name:'missing ID'}]});
+  await check(importPath,'POST',400,adminCookie,{bankAccounts:[{id:'same',name:'A',bank:'B'},{id:'same',name:'A',bank:'B'}]});
   await check(importPath,'POST',400,adminCookie,{...backup, manifest:{totalDocuments:5}});
   await check(importPath,'POST',400,adminCookie,{users:[]});
+  await check(importPath,'POST',400,adminCookie,{invoices:[
+    {id:'valid',project:'A',amount:10}, {id:'invalid',project:'B',amount:-1},
+  ]});
   assert.equal(await db.accountsDocument.count(),0);
   assert.deepEqual(await check(importPath,'POST',200,adminCookie,backup),{added:4,skipped:0});
   backup.bankAccounts[0].available = 0;
@@ -151,7 +165,7 @@ test('production portal permissions, initialization and concurrent saves', async
   assert.equal(imported.regsnap['register-row'].amount,10);
   assert.equal(imported.meta.alerts.lead,7);
   await check('/api/accounts','POST',400,finance,{action:'seedIfEmpty',collections:{}});
-  const financeChange = {action:'set',collection:'invoices',docId:'test',data:{amount:25}};
+  const financeChange = {action:'set',collection:'invoices',docId:'test',data:{project:'Test',amount:25}};
   const beforeSave = await send('/api/accounts','GET',finance);
   const financeTag = beforeSave.headers.get('etag');
   assert.ok(financeTag);
@@ -166,24 +180,49 @@ test('production portal permissions, initialization and concurrent saves', async
   assert.equal((await conditionalFinance(null)).status,401);
   await check('/api/accounts','POST',400,finance,{...financeChange,collection:'unknown'});
   await check('/api/accounts','POST',400,finance,{...financeChange,data:[{amount:25}]});
+  for (const [collection, docId, data] of [
+    ['invoices','test',{amount:25}],
+    ['invoices','test',{project:'A',amount:'12abc'}],
+    ['accounts','test',{bank:'B',name:'A',hold:-1}],
+    ['liabilities','test',{bank:'B',beneficiary:'A',amount:1,issueDate:'2026-01-02',dueDate:'2026-01-01'}],
+    ['guarantees','test',{bank:'B',beneficiary:'A',amount:1,dept:'env',marginPct:101}],
+    ['projects','test',{name:'P',totalValue:1,startDate:'2026-01-02',endDate:'2026-01-01'}],
+    ['tenders','test',{name:'T',owner:'O',bond:-1}],
+    ['meta','register',{caps:{Bank:-1}}],
+    ['meta','register',{caps:{SNB:1,'Saudi National Bank (SNB)':2}}],
+    ['invoices','test',{project:'P',amount:'١٢٬٣٤'}],
+    ['meta','alerts',{to:'bad',lead:91}],
+    ['meta','followup',{contacts:{client:{cc:'bad'}}}],
+  ]) {
+    await check('/api/accounts','POST',400,finance,{action:'set',collection,docId,data});
+  }
+  assert.equal((await conditionalFinance(finance)).status, 304);
   await check('/api/accounts','POST',403,procurement,financeChange);
-  await check('/api/accounts','POST',200,finance,financeChange);
+  await check('/api/accounts','POST',200,finance,{...financeChange,data:{project:'Test',amount:'٢٥٫٠٠',claimNo:'٠٠١٢'}});
   const afterSave = await conditionalFinance(procurement);
   assert.equal(afterSave.status,200);
   assert.notEqual(afterSave.headers.get('etag'),financeTag);
-  assert.equal((await afterSave.json()).collections.invoices.test.amount,25);
+  assert.deepEqual((await afterSave.json()).collections.invoices.test,{project:'Test',amount:25,claimNo:'٠٠١٢'});
   await check('/api/accounts','POST',403,viewer,{});
   await t.test('all Finance collections support save, read, update and delete', async () => {
     const collections = ['accounts', 'liabilities', 'guarantees', 'invoices', 'projects', 'tenders', 'regsnap', 'alertlog', 'meta'];
     const docId = 'qa-finance-roundtrip';
+    const fields = {
+      accounts: { name:'Current', bank:'B' },
+      liabilities: { bank:'B', beneficiary:'Owner', dueDate:'2027-01-01' },
+      guarantees: { bank:'B', beneficiary:'Owner', dept:'env' },
+      invoices: { project:'P' }, projects: { name:'P', totalValue:1000 },
+      tenders: { name:'T', owner:'O' }, regsnap: { bank:'B', beneficiary:'Owner' },
+      alertlog: { liabId:'L' }, meta: {},
+    };
     for (const amount of [120, 135]) {
       for (const collection of collections) {
         await check('/api/accounts', 'POST', 200, finance, {
-          action: 'set', collection, docId, data: { id: docId, amount },
+          action: 'set', collection, docId, data: { id: docId, amount, ...fields[collection] },
         });
       }
       const snapshot = (await check('/api/accounts', 'GET', 200, procurement)).collections;
-      for (const collection of collections) assert.deepEqual(snapshot[collection][docId], { id: docId, amount });
+      for (const collection of collections) assert.deepEqual(snapshot[collection][docId], { id: docId, amount, ...fields[collection] });
     }
     for (const collection of collections) {
       await check('/api/accounts', 'POST', 200, finance, { action: 'delete', collection, docId });
@@ -206,7 +245,9 @@ test('production portal permissions, initialization and concurrent saves', async
   await check('/api/accounts','POST',403,finance,financeChange);
   const redirected=await send('/','GET',finance);
   assert.equal(new URL(redirected.headers.get('location'), base).pathname,'/procurement');
-  await check(userRoute,'PATCH',200,adminCookie,{active:false});
+  await check(userRoute,'PATCH',200,adminCookie,{procurementProjectIds:['assigned-project']});
+  const disabled = await check(userRoute,'PATCH',200,adminCookie,{active:false});
+  assert.deepEqual(disabled.user.procurementProjectIds, ['assigned-project']);
   await check('/api/auth/me','GET',401,finance);
   await check('/api/procurement','GET',401,finance);
   await check('/api/accounts','GET',401,finance);

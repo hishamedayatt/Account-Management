@@ -13,7 +13,7 @@ const percent = (number) => `${number.toFixed(1)}%`;
 const table = { borderCollapse: 'collapse', width: '100%' };
 const cell = { padding: '6px 8px', border: `1px solid ${colors.line}`, fontSize: 12.5 };
 const header = { ...cell, textAlign: 'left', background: colors.header, fontSize: 12 };
-const rightCell = { ...cell, fontFamily: mono, textAlign: 'right' };
+const rightCell = { ...cell, fontFamily: mono, textAlign: 'right', whiteSpace: 'nowrap' };
 const nowrap = { whiteSpace: 'nowrap' };
 const empty = { fontSize: 13, color: colors.secondary, margin: '1em 0' };
 const detailHeadings = [
@@ -27,50 +27,60 @@ function Heading({ en, ar }) {
 }
 
 function SummaryCell({ label, value, detail, tone }) {
-  return <td style={{ padding: '10px 12px', border: `1px solid ${colors.line}`, verticalAlign: 'top', width: '25%' }}>
-    <div style={{ fontSize: 11, color: colors.muted, textTransform: 'uppercase', letterSpacing: '.05em' }}>{label}</div>
-    <div style={{ fontSize: 18, fontWeight: 'bold', color: tone || colors.ink, fontFamily: mono, marginTop: 3 }}>{value}</div>
+  return <div>
+    <div style={{ fontSize: 11.5, color: colors.secondary, fontWeight: 600 }}>{label}</div>
+    <div className="rp-amount" style={{ color: tone || colors.ink, fontFamily: mono }}>
+      <span style={{ fontSize: `min(18px, ${170 / String(value).length}cqi)` }}>{value}</span>
+    </div>
     <div style={{ fontSize: 12, color: colors.secondary }}>{detail}</div>
-  </td>;
+  </div>;
 }
 
-function ReportTable({ headers, children }) {
-  return <table style={table}><thead><tr>{headers.map((name) => <th key={name} scope="col" style={header}>{name}</th>)}</tr></thead>
+function ReportTable({ headers, numeric = [], children }) {
+  return <div className="rp-table"><table style={table}><thead><tr>{headers.map((name, index) => <th key={name} scope="col" style={{ ...header, textAlign: numeric.includes(index) ? 'right' : 'left' }}>{name}</th>)}</tr></thead>
     <tbody>{children}</tbody>
-  </table>;
+  </table></div>;
 }
 
 function OrderDetails({ groups, today }) {
   let number = 0;
   if (!groups.length) return <p style={empty}>No POs.</p>;
   return <>
-    <table border={1} cellPadding={5} cellSpacing={0} style={{ ...table, borderColor: colors.line, fontSize: 11.5 }}>
-      <thead><tr style={{ background: colors.header }}>{detailHeadings.map((name) => <th scope="col" key={name} style={{ padding: 5, border: `1px solid ${colors.line}`, textAlign: 'center' }}>{name}</th>)}</tr></thead>
+    <div className="rp-table"><table className="rp-orders" style={table}>
+      <colgroup>{[3, 9, 11, 11, 11, 6, 9, 8.5, 11, 8.5, 12].map((width, index) => (
+        <col key={detailHeadings[index]} style={{ width: `${width}%` }} />
+      ))}</colgroup>
+      <thead><tr>{detailHeadings.map((name, index) => {
+        const [en, ar] = name.split(' · ');
+        return <th scope="col" key={name} style={{ padding: 5, border: `1px solid ${colors.line}`, textAlign: [0, 4, 5].includes(index) ? 'right' : 'left' }}>
+          {en}{ar && <><br /><bdi>{ar}</bdi></>}
+        </th>;
+      })}</tr></thead>
       {groups.map(({ name, entries, value }) => {
         const [arabic, foreground, background] = reportStatuses[name];
         const frame = { padding: 5, border: `1px solid ${colors.line}` };
         return <tbody key={name}>
           <tr><th colSpan={detailHeadings.length} scope="rowgroup" style={{ ...frame, textAlign: 'left', background, color: foreground, fontWeight: 'bold', fontSize: 12.5 }}>
-            {name} · {arabic} — {entries.length} PO{entries.length === 1 ? '' : 's'} · {amount(value)} SAR
+            {name} · <bdi>{arabic}</bdi> — {entries.length} PO{entries.length === 1 ? '' : 's'} · {amount(value)} SAR
           </th></tr>
           {entries.map((entry) => {
             const { order, currency, payment, status } = entry;
             const orderDate = parseDateInput(order.poDate), lastFollowUp = parseDateInput(order.lastFollowupDate);
             return <tr key={order.id} style={{ verticalAlign: 'top' }}>
               <td style={{ ...frame, textAlign: 'right', color: colors.muted }}>{++number}</td>
-              <td style={{ ...frame, ...nowrap }}><b>{order.poNumber || '—'}</b>{orderDate && <><br /><span style={{ color: colors.muted }}>{fmtDate(orderDate)}</span></>}</td>
+              <td style={frame}><b>{order.poNumber || '—'}</b>{orderDate && <><br /><span style={{ color: colors.muted }}>{fmtDate(orderDate)}</span></>}</td>
               <td style={frame}>{order.supplierName}</td><td style={frame}>{order.description}</td>
-              <td style={{ ...frame, ...nowrap, textAlign: 'right', fontFamily: mono }}>{amount(order.totalValue)} {currency}</td>
+              <td style={{ ...frame, textAlign: 'right', fontFamily: mono }}>{amount(order.totalValue)}<br />{currency}</td>
               <td style={{ ...frame, ...nowrap, textAlign: 'right' }}>{percent(payment.paidPct)}</td><td style={frame}>{order.deliveryTerms || '—'}</td>
               <td style={{ ...frame, ...nowrap }}>{validReportDate(status.expected) ? fmtDate(status.expected) : '—'}</td>
-              <td style={{ ...frame, ...nowrap, color: foreground }}><b>{name}</b><br />{deliveryRemark(entry, today)}</td>
-              <td style={{ ...frame, ...nowrap }}>{fmtDate(lastFollowUp) || '—'}{status.followupDue && <> <span style={{ color: colors.warning }}>⏰</span></>}</td>
+              <td style={{ ...frame, color: foreground }}><b>{name}</b><br />{deliveryRemark(entry, today)}</td>
+              <td style={frame}>{fmtDate(lastFollowUp) || '—'}{status.followupDue && <> <span style={{ color: colors.warning }}>⏰</span></>}</td>
               <td style={frame}>{String(order.notes || '').slice(0, 160)}</td>
             </tr>;
           })}
         </tbody>;
       })}
-    </table>
+    </table></div>
     <p style={{ fontSize: 11.5, color: colors.muted, margin: '6px 0 0' }}>⏰ = supplier follow-up due (no contact for 15+ days) · متابعة المورد مستحقة</p>
   </>;
 }
@@ -80,7 +90,7 @@ function DeliveryTable({ deliveries, today, overdue }) {
   const limit = overdue ? 15 : 20;
   const headings = ['PO', 'Supplier', 'Item', 'Expected', ...(overdue ? ['Days late'] : []), 'Value'];
   return <>
-    <ReportTable headers={headings}>
+    <ReportTable headers={headings} numeric={overdue ? [4, 5] : [4]}>
       {deliveries.slice(0, limit).map(({ order, status, value }) => <tr key={order.id}>
         <td style={cell}><b>{order.poNumber}</b></td><td style={cell}>{order.supplierName}</td><td style={cell}>{order.description}</td>
         <td style={cell}>{fmtDate(status.expected)}</td>
@@ -94,7 +104,7 @@ function DeliveryTable({ deliveries, today, overdue }) {
 
 export function WeeklyReportDocument({ report, documentRef }) {
   const { project, today, stats, groups, counts, overdue, overdueValue, next30, months, payments, notes, followUps, missingEmails } = report;
-  return <div ref={documentRef} style={{ fontFamily: 'Arial, sans-serif', color: colors.ink, maxWidth: 1100, padding: 20, background: '#fff' }}>
+  return <div ref={documentRef} className="rp-document" dir="ltr" style={{ fontFamily: 'Arial, sans-serif', color: colors.ink, maxWidth: 1100, marginInline: 'auto', background: '#fff' }}>
     <table style={{ width: '100%', marginBottom: 10, borderBottom: `2px solid ${colors.divider}` }} cellPadding={0} cellSpacing={0}>
       <tbody><tr>
         <td style={{ paddingBottom: 10 }}><img src="/brand/procurement-logo.jpg" width={190} style={{ display: 'block', width: 190, height: 'auto', border: 0 }} alt="Washnah · وشنة" /></td>
@@ -105,14 +115,14 @@ export function WeeklyReportDocument({ report, documentRef }) {
     </table>
     <h2 style={{ margin: '4px 0 2px', fontSize: 22, fontWeight: 'bold' }}>{project.name}{' '}{project.code && <span style={{ color: colors.muted, fontSize: 15 }}>({project.code})</span>}</h2>
     <div style={{ fontSize: 13, color: colors.secondary }}>Week ending {fmtDate(today)} · التقرير الأسبوعي لتوريدات المشروع · all values in SAR</div>
-    <table style={{ ...table, marginTop: 14 }}><tbody><tr>
+    <div className="rp-summary">
       <SummaryCell label="Total supply value · الإجمالي" value={amount(stats.total)} detail={`${stats.count} POs`} />
       <SummaryCell label="Supplied · تم توريده" value={percent(stats.deliveredPct)} detail={`${amount(stats.delivered)} · remaining ${amount(stats.undelivered)}`} tone={colors.good} />
       <SummaryCell label="Paid · المدفوع" value={percent(stats.paidPct)} detail={`${amount(stats.paid)} · unpaid ${amount(stats.unpaid)}`} tone={colors.info} />
       <SummaryCell label="Overdue deliveries · متأخرة" value={overdue.length} detail={amount(overdueValue)} tone={overdue.length > 0 ? colors.critical : colors.ink} />
-    </tr></tbody></table>
+    </div>
     <div style={{ fontSize: 12.5, color: colors.secondary, marginTop: 8 }}>
-      Status: {statusLineOrder.filter((name) => counts[name]).map((name, index) => <Fragment key={name}>{index ? ' · ' : ''}{name} <b>{counts[name]}</b></Fragment>)}
+      {stats.count === 0 ? 'No POs' : statusLineOrder.filter((name) => counts[name]).map((name, index) => <Fragment key={name}>{index ? ' · ' : ''}{name} <b>{counts[name]}</b></Fragment>)}
       {stats.deferred > 0 && <> · Deferred (credit) payments <b>{amount(stats.deferred)}</b></>}
       {' · Follow-ups due '}<b>{followUps}</b>
       {missingEmails > 0 && <> · <span style={{ color: colors.warning }}>{missingEmails} open POs without a valid supplier email</span></>}
@@ -122,7 +132,7 @@ export function WeeklyReportDocument({ report, documentRef }) {
     <OrderDetails groups={groups} today={today} />
 
     <Heading en="Expected deliveries by month" ar="التوريدات المتوقعة شهرياً" />
-    {months.length ? <ReportTable headers={['Month · الشهر', 'POs', 'Value (SAR)']}>
+    {months.length ? <ReportTable headers={['Month · الشهر', 'POs', 'Value (SAR)']} numeric={[1, 2]}>
       {months.map(({ key, en, ar, items, value }) => <tr key={key}><td style={cell}>{en} · {ar}</td>
         <td style={rightCell}>{items.length}</td><td style={rightCell}>{amount(value)}</td></tr>)}
     </ReportTable> : <p style={empty}>No open POs.</p>}
@@ -134,7 +144,7 @@ export function WeeklyReportDocument({ report, documentRef }) {
     <DeliveryTable deliveries={overdue} today={today} overdue />
 
     <Heading en="Payments overdue or due within 14 days" ar="دفعات مستحقة أو متأخرة" />
-    {payments.length ? <ReportTable headers={['PO', 'Supplier', 'Payment', 'Pay Req #', 'Due', 'Amount', 'Status']}>
+    {payments.length ? <ReportTable headers={['PO', 'Supplier', 'Payment', 'Pay Req #', 'Due', 'Amount', 'Status']} numeric={[5]}>
       {payments.slice(0, 20).map(({ order, slot, currency, days }) => (
         <tr key={`${order.id}-${slot.i}`}>
           <td style={cell}><b>{order.poNumber}</b></td><td style={cell}>{order.supplierName}</td>
