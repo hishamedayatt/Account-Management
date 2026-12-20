@@ -55,7 +55,7 @@ export default function ProcurementPortal() {
   const [filters, setFilters] = useState(defaultFilters);
   const [dialog, setDialog] = useState(null);
   const [reportProjectId, setReportProjectId] = useState(null);
-  const [zoom, setZoom] = useState(120);
+  const [zoom, setZoom] = useState(100);
   const [installEvent, setInstallEvent] = useState(null);
   const [hideInstall, setHideInstall] = useState(false);
   const importInput = useRef(null);
@@ -275,12 +275,13 @@ export default function ProcurementPortal() {
           </> : <>
             <DetailBar project={project} projects={projects} tab={tab} orderCount={projectOrders.length}
               overdue={projectOrders.filter((order) => derivePO(order).statusCategory === 'Overdue').length}
-              openShipments={projectShipments.filter((shipment) => !deriveShip(shipment).arrived).length} go={go} chooseProject={selectProject} />
-            {tab === 'shipments' ? <div id="shipPage"><Shipments shipments={projectShipments} projects={projects} project={project} add={() => show('shipment')}
+              openShipments={projectShipments.filter((shipment) => !deriveShip(shipment).arrived).length} go={go} chooseProject={selectProject}
+              editProject={canWrite && !isProjectRestricted && project ? () => show('project', { record: project }) : undefined} />
+            {tab === 'shipments' ? <div id="shipPage"><Shipments shipments={projectShipments} projects={projects} project={project} canWrite={canWrite} add={() => show('shipment')}
               update={patchShipment} remove={(record) => show('remove', { record, collection: 'shipments' })} /></div> :
               <div id="poPage">
                 {tab === 'overview' && <ProjectOverview projects={projects} project={project} orders={projectOrders} rates={rates} supplier={filters.supplier} openProject={selectProject} />}
-                {tab === 'orders' && <OrderTable scope={projectOrders} rows={visibleOrders} rates={rates} filters={filters} setFilters={setFilters} projects={projects} project={project} shipments={projectShipments}
+                {tab === 'orders' && <OrderTable scope={projectOrders} rows={visibleOrders} rates={rates} filters={filters} setFilters={setFilters} projects={projects} project={project} shipments={projectShipments} canWrite={canWrite}
                   add={() => show(projects.length ? 'order' : 'project')} viewShipments={() => go('shipments')}
                   remove={(record) => show('remove', { record, collection: 'orders' })}
                   makeShipment={(order) => show('shipment', { order })} update={patchOrder} followUp={(order) => show('follow-ups', { order })} />}

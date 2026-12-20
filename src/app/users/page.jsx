@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, Check, Eye, FolderKanban, Globe, Landmark,
+  ArrowLeft, ArrowRight, Check, Eye, EyeOff, FolderKanban, Globe, Landmark,
   LockKeyhole, LogOut, Package, Pencil, Search, Shield, ShieldCheck, Trash2, User, UserPlus,
 } from 'lucide-react';
 import { canAccessModule, normalizeRole, ROLES, roleLabel } from '@/lib/auth/rbac';
@@ -153,6 +153,8 @@ function EditUserAccessDialog({ user, projects, lang, onCancel, onSave }) {
   const titleId = useId();
   const [role, setRole] = useState(user.role);
   const [projectIds, setProjectIds] = useState(Array.isArray(user.procurementProjectIds) ? user.procurementProjectIds : []);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -164,13 +166,19 @@ function EditUserAccessDialog({ user, projects, lang, onCancel, onSave }) {
 
   async function saveChanges(event) {
     event.preventDefault();
+    if (password && new TextEncoder().encode(password).length > 72) {
+      setError(lang === 'ar' ? 'يجب ألا تتجاوز كلمة المرور 72 بايت.' : 'Password must be at most 72 bytes.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
-      await onSave(user, {
+      const patch = {
         role,
         procurementProjectIds: showProjects ? projectIds : [],
-      });
+      };
+      if (password) patch.password = password;
+      await onSave(user, patch);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -190,6 +198,32 @@ function EditUserAccessDialog({ user, projects, lang, onCancel, onSave }) {
           <bdi className="font-semibold">{user.name}</bdi> (<bdi dir="ltr">{user.email}</bdi>)
         </p>
         <div className="mt-4 space-y-4">
+          <div className="text-xs font-semibold">
+            <label htmlFor="edit-user-password" className="mb-1.5 block">
+              {lang === 'ar' ? 'كلمة مرور جديدة (اختياري)' : 'New Password (Optional)'}
+            </label>
+            <div className="relative" dir="ltr">
+              <input
+                id="edit-user-password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                disabled={busy}
+                autoComplete="new-password"
+                placeholder={lang === 'ar' ? 'اتركه فارغاً للإبقاء على الحالية' : 'Leave blank to keep current'}
+                onChange={(e) => setPassword(e.target.value)}
+                className="user-input pr-10"
+              />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? (lang === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (lang === 'ar' ? 'إظهار كلمة المرور' : 'Show password')}
+                className="user-muted absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 hover:bg-black/5"
+              >
+                {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
+            </div>
+          </div>
           <div className="text-xs font-semibold">
             <span className="mb-2 block">{fieldLabels.role}</span>
             <RoleSelector value={role} onChange={setRole} lang={lang} disabled={busy} />
@@ -279,6 +313,7 @@ export default function UsersAdminPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [department, setDepartment] = useState('');
   const [role, setRole] = useState('procurement');
   const [selectedProjectIds, setSelectedProjectIds] = useState([]);
@@ -499,14 +534,36 @@ export default function UsersAdminPage() {
             </h2>
             <form noValidate onSubmit={createUser} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
-                { key: 'name', value: name, setValue: setName, autoComplete: 'off' },
+                { key: 'name', value: name, setValue: setName, placeholder: lang === 'ar' ? 'مثال: أحمد محمد' : 'e.g. Ahmed Mohammed', autoComplete: 'off' },
                 { key: 'email', value: email, setValue: setEmail, type: 'email', dir: 'ltr', placeholder: 'email@company.com', autoComplete: 'off' },
-                { key: 'password', value: password, setValue: setPassword, type: 'password', dir: 'ltr', autoComplete: 'new-password' },
-                { key: 'department', value: department, setValue: setDepartment, autoComplete: 'off' },
+                { key: 'password', value: password, setValue: setPassword, type: showPassword ? 'text' : 'password', dir: 'ltr', placeholder: '••••••••', autoComplete: 'new-password' },
+                { key: 'department', value: department, setValue: setDepartment, placeholder: lang === 'ar' ? 'مثال: المشتريات / المالية' : 'e.g. Procurement / Finance', autoComplete: 'off' },
               ].map(({ key, value, setValue, ...props }) => <div key={key} className="min-w-0 text-xs font-semibold">
                 <label htmlFor={`add-user-${key}`} className="mb-1.5 block">{fieldLabels[key]}</label>
-                <input id={`add-user-${key}`} {...props} required value={value} onChange={event => setValue(event.target.value)} className={inputClass}
-                  {...invalidField(feedback(key))} />
+                {key === 'password' ? (
+                  <div className="relative" dir="ltr">
+                    <input
+                      id={`add-user-${key}`}
+                      {...props}
+                      required
+                      value={value}
+                      onChange={event => setValue(event.target.value)}
+                      className={`${inputClass} pr-10`}
+                      {...invalidField(feedback(key))}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      aria-label={showPassword ? (lang === 'ar' ? 'إخفاء كلمة المرور' : 'Hide password') : (lang === 'ar' ? 'إظهار كلمة المرور' : 'Show password')}
+                      className="user-muted absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 hover:bg-black/5"
+                    >
+                      {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                    </button>
+                  </div>
+                ) : (
+                  <input id={`add-user-${key}`} {...props} required value={value} onChange={event => setValue(event.target.value)} className={inputClass}
+                    {...invalidField(feedback(key))} />
+                )}
                 <FieldError feedback={feedback(key)} />
               </div>)}
               <div className="min-w-0 text-xs font-semibold sm:col-span-2 lg:col-span-4">

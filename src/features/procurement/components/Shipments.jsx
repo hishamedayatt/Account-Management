@@ -136,7 +136,7 @@ function ShipmentRow({ item, projectName, update, remove }) {
   </tr>;
 }
 
-export function Shipments({ shipments, projects, project, add, update, remove }) {
+export function Shipments({ shipments, projects, project, canWrite = true, add, update, remove }) {
   const [search, setSearch] = useState('');
   const [origin, setOrigin] = useState('');
   const [mode, setMode] = useState('');
@@ -162,7 +162,7 @@ export function Shipments({ shipments, projects, project, add, update, remove })
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
       <div><h2 className="text-[20px] font-semibold">{p('Shipments Ready to Ship', 'تقرير الشحنات الجاهزة للشحن')}</h2>
         <div className="mt-1 text-[12.5px]" style={{ color: 'var(--ink-3)' }}>{project ? `${project.name}${project.code ? ` (${project.code})` : ''} · ${p('Grouped by origin', 'مصنفة حسب مصدر الشحنة')}` : p('All projects, grouped by project and origin', 'كل المشاريع مصنفة حسب المشروع ثم مصدر الشحنة')}</div></div>
-      <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-sm" onClick={exportShipments}>⬇ CSV</button><button type="button" className="btn btn-accent" id="btnAddShip" onClick={add}>{p('+ Add shipment', '+ تحويل أمر شراء للشحن')}</button></div>
+      <div className="flex flex-wrap gap-2"><button type="button" className="btn btn-sm" onClick={exportShipments}>⬇ CSV</button>{canWrite && <button type="button" className="btn btn-accent" id="btnAddShip" onClick={add}>{p('+ Add shipment', '+ تحويل أمر شراء للشحن')}</button>}</div>
     </div>
     <div className="sk-grid" id="shipKpis">
       {chips.map(([key, label, matches, tone]) => {
@@ -199,7 +199,15 @@ export function Shipments({ shipments, projects, project, add, update, remove })
           </Fragment>;
         })}</tbody>
       </table></div>
-      {!shown.length && <div className="ship-empty"><div className="mb-1 text-[15px] font-medium" style={{ color: 'var(--ink-2)' }}>{shipments.length ? 'No shipments match the current filters' : 'لا توجد شحنات بعد · No shipments yet'}</div><div className="text-[13px]">اضغط “🚢 تحويل للشحن” تحت أي أمر شراء · Use “Ready to ship” on a purchase order.</div></div>}
+      {!shown.length && <div className="ship-empty">
+        <div className="mb-1 text-[15px] font-medium" style={{ color: 'var(--ink-2)' }}>{shipments.length ? p('No shipments match the current filters', 'لا توجد شحنات مطابقة للتصفية الحالية') : p('No shipments yet', 'لا توجد شحنات بعد')}</div>
+        <div className="mb-3 text-[13px]">{shipments.length ? p('Clear filters to see all shipments.', 'امسح التصفية لعرض كل الشحنات.') : p('Use “Ready to ship” on a purchase order or add one directly.', 'اضغط “🚢 تحويل للشحن” تحت أي أمر شراء أو أضف شحنة مباشرة.')}</div>
+        {shipments.length ? (
+          <button type="button" className="btn btn-sm" onClick={() => { setSearch(''); setOrigin(''); setMode(''); setQuick('all'); }}>✕ {p('Clear filters', 'مسح الفلاتر')}</button>
+        ) : canWrite ? (
+          <button type="button" className="btn btn-sm btn-accent" onClick={add}>{p('+ Add shipment', '+ تحويل أمر شراء للشحن')}</button>
+        ) : null}
+      </div>}
       <div className="flex flex-wrap items-center justify-between gap-1 border-t px-4 py-2.5 text-[12px]" style={{ borderColor: 'var(--line)', color: 'var(--ink-3)' }}><span><b>{shown.length}</b> شحنة معروضة من {shipments.length} · shipments shown</span><span>Click any cell to edit · changes save automatically</span></div>
     </section>
   </>;

@@ -51,6 +51,9 @@ function ProjectTile({ title, code, icon, color, stats, open, all }) {
       <div className="pt-desc">
         {shortMoney(stats.total)} SAR · {stats.count} PO{stats.count === 1 ? '' : 's'} · {dict.deliveredSummary(percent(stats.deliveredPct))}
       </div>
+      <div className="pt-track" aria-label={dict.deliveredLabel}>
+        <i style={{ width: `${Math.max(0, Math.min(100, stats.deliveredPct))}%`, background: 'var(--good)' }} />
+      </div>
       <div className="pt-div" />
       <div className="pt-stats">
         <div className="pt-stat"><b className="num">{stats.active}</b><span>{dict.activePos}</span></div>
@@ -69,8 +72,13 @@ function ProjectTile({ title, code, icon, color, stats, open, all }) {
 }
 
 export function ProjectTiles({ projects, orders, shipments, rates, openProject, addProject }) {
-  const { dict } = useProcT();
+  const { dict, p } = useProcT();
+  const [query, setQuery] = useState('');
   const all = tileStats(orders, shipments, rates);
+  const term = query.trim().toLowerCase();
+  const visibleProjects = term
+    ? projects.filter((project) => [project.name, project.code].some((v) => String(v || '').toLowerCase().includes(term)))
+    : projects;
   return (
     <div id="homePage">
       <div className="home-head">
@@ -78,21 +86,43 @@ export function ProjectTiles({ projects, orders, shipments, rates, openProject, 
           <h2>{dict.projectsTitle}</h2>
           <div className="sub">{dict.projectsSub}</div>
         </div></div>
-        <div className="home-sum">
-          <div>{dict.totalPoValue}<b className="num">{shortMoney(all.total)} SAR</b></div>
-          <div>{dict.activePos}<b className="num">{all.active}</b></div>
-          <div>{dict.overduePos}<b className="num" style={{ color: all.overdue ? 'var(--critical)' : 'inherit' }}>{all.overdue}</b></div>
-          <div>{dict.shippingCount}<b className="num">{all.shipping}</b></div>
+        <div className="flex flex-wrap items-center gap-4">
+          {projects.length > 0 && (
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label={p('Search projects', 'بحث في المشاريع')}
+              placeholder={p('Search projects or codes…', 'ابحث عن مشروع أو كود…')}
+              className="w-60 rounded-lg border px-3 py-2 text-[13.5px]"
+              style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)', color: 'var(--ink)' }}
+            />
+          )}
+          <div className="home-sum">
+            <div>{dict.totalPoValue}<b className="num">{shortMoney(all.total)} SAR</b></div>
+            <div>{dict.activePos}<b className="num">{all.active}</b></div>
+            <div>{dict.overduePos}<b className="num" style={{ color: all.overdue ? 'var(--critical)' : 'inherit' }}>{all.overdue}</b></div>
+            <div>{dict.shippingCount}<b className="num">{all.shipping}</b></div>
+          </div>
         </div>
       </div>
       <div className="ptiles" id="projTiles">
-        {projects.map((project, index) => (
-          <ProjectTile key={project.id} title={project.name || 'Project'} code={project.code} icon={projectIcon(index)} color={projectColor(index)}
-            stats={tileStats(orders.filter((order) => order.projectId === project.id), shipments.filter((shipment) => shipment.projectId === project.id), rates)} open={() => openProject(project.id)} />
-        ))}
-        <ProjectTile title={dict.allProjects} code={dict.projectsCount(projects.length)} icon="📚" color="var(--ink-2)" stats={all} open={() => openProject('__all__')} all />
-        {addProject && <button className="ptile add" id="tileAdd" type="button" onClick={addProject}><div className="pt-ico">＋</div>{dict.addProject}</button>}
+        {visibleProjects.map((project) => {
+          const index = projects.findIndex((item) => item.id === project.id);
+          return (
+            <ProjectTile key={project.id} title={project.name || 'Project'} code={project.code} icon={projectIcon(index)} color={projectColor(index)}
+              stats={tileStats(orders.filter((order) => order.projectId === project.id), shipments.filter((shipment) => shipment.projectId === project.id), rates)} open={() => openProject(project.id)} />
+          );
+        })}
+        {!term && <ProjectTile title={dict.allProjects} code={dict.projectsCount(projects.length)} icon="📚" color="var(--ink-2)" stats={all} open={() => openProject('__all__')} all />}
+        {addProject && !term && <button className="ptile add" id="tileAdd" type="button" onClick={addProject}><div className="pt-ico">＋</div>{dict.addProject}</button>}
       </div>
+      {term && visibleProjects.length === 0 && (
+        <div className="card mt-4 p-8 text-center" style={{ color: 'var(--ink-3)' }}>
+          <div className="mb-2 text-[15px] font-medium" style={{ color: 'var(--ink-2)' }}>{p('No projects match your search', 'لا توجد مشاريع مطابقة للبحث')}</div>
+          <button type="button" className="btn btn-sm" onClick={() => setQuery('')}>✕ {p('Clear search', 'مسح البحث')}</button>
+        </div>
+      )}
     </div>
   );
 }

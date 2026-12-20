@@ -48,7 +48,9 @@ export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom,
           {authUser && homePathForRole(authUser.role) === '/' && (
             <Link className="btn btn-sm hub-back" href="/">{dict.backToHub}</Link>
           )}
-          {/* <span id="syncBadge" className={`pill ${ready ? 'amber' : 'muted'}`}><i className="dot" /><span>{ready ? (canWrite ? dict.localSaved : dict.readOnly) : dict.connecting}</span></span> */}
+          {ready && !canWrite && (
+            <span className="pill info" title={dict.readOnly}>👁️ {dict.readOnly}</span>
+          )}
           <button className="btn btn-sm btn-accent" id="btnFollowups" title="Review suppliers due for the 15-day follow-up" type="button" onClick={() => show('follow-ups')}>📧 {dict.followUps} <span className="num">{supplierCount > 0 ? `(${supplierCount})` : ''}</span></button>
           <button className="btn btn-sm" id="btnReport" title="Weekly summary report to the project manager" type="button" onClick={() => show('report')}>📊 {dict.weeklyReport}</button>
           <button className="btn btn-sm font-semibold" id="btnLang" type="button" aria-label={dict.langSwitchLabel} onClick={toggleLang}>🌐 {dict.langSwitch}</button>
@@ -90,8 +92,8 @@ export function HomeMessages({ projects, followUps, supplierGroups, hideInstall,
   </>;
 }
 
-export function DetailBar({ project, projects, tab, orderCount, overdue, openShipments, go, chooseProject }) {
-  const { dict } = useProcT();
+export function DetailBar({ project, projects, tab, orderCount, overdue, openShipments, go, chooseProject, editProject }) {
+  const { dict, p } = useProcT();
   const index = projects.findIndex((item) => item.id === project?.id);
   const localizedTabs = [
     ['overview', `📊 ${dict.tabOverview}`],
@@ -109,6 +111,11 @@ export function DetailBar({ project, projects, tab, orderCount, overdue, openShi
         <option value="__all__">📚 {dict.allProjects}</option>
         {projects.map(({ id, name, code }) => <option key={id} value={id}>{name}{code ? ` (${code})` : ''}</option>)}
       </select>
+      {project && editProject && (
+        <button className="btn btn-sm" type="button" onClick={editProject} title={p('Edit project name or code', 'تعديل اسم أو كود المشروع')}>
+          ✏️ {p('Edit', 'تعديل')}
+        </button>
+      )}
     </div>
     <nav className="db-tabs" id="dbTabs" aria-label="Project sections">
       {localizedTabs.map(([id, label]) => <button key={id} className={`db-tab${tab === id ? ' on' : ''}`} type="button" aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>

@@ -2649,9 +2649,9 @@ html[data-theme='dark'] .procurement-route .ptable {
 .procurement-route #detailBar {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: var(--shadow);
-  padding: 14px 18px 0;
+  padding: 16px 20px 14px;
   margin-bottom: 20px;
   position: relative;
   overflow: hidden;
@@ -2715,38 +2715,51 @@ html[data-theme='dark'] .procurement-route .ptable {
 }
 .procurement-route .db-tabs {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   overflow-x: auto;
   margin-top: 14px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
 .procurement-route .db-tab {
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
-  padding: 10px 16px;
-  border: none;
-  border-bottom: 3px solid transparent;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   background: transparent;
-  color: var(--ink-3);
+  color: var(--ink-2);
   cursor: pointer;
   white-space: nowrap;
   display: inline-flex;
-  gap: 7px;
+  gap: 8px;
   align-items: center;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 .procurement-route .db-tab:hover {
   color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
 }
 .procurement-route .db-tab.on {
-  color: var(--ink);
-  border-bottom-color: var(--pc, var(--accent));
+  background: var(--surface);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+  box-shadow: 0 2px 8px -2px rgba(17, 22, 46, 0.14);
 }
 .procurement-route .db-tab .n {
   font-size: 11.5px;
-  padding: 1px 7px;
+  font-weight: 700;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--surface-3);
   color: var(--ink-2);
+}
+.procurement-route .db-tab.on .n:not(.crit) {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .procurement-route .db-tab .n.crit {
   background: var(--critical-soft);

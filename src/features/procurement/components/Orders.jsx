@@ -321,7 +321,7 @@ function OrderRow({ order, projectName, shipmentCount, update, makeShipment, vie
   </tr>;
 }
 
-export function OrderTable({ scope, rows, rates, filters, setFilters, projects, project, shipments, add, remove, makeShipment, viewShipments, update, followUp }) {
+export function OrderTable({ scope, rows, rates, filters, setFilters, projects, project, shipments, canWrite = true, add, remove, makeShipment, viewShipments, update, followUp }) {
   const { p } = useProcT();
   const [limit, setLimit] = useState(pageSize);
   const moreRow = useRef(null);
@@ -350,7 +350,7 @@ export function OrderTable({ scope, rows, rates, filters, setFilters, projects, 
   return <>
     <section className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <input id="searchBox" type="text" aria-label={p('Search purchase orders', 'بحث في أوامر الشراء')} placeholder={p('Search PO #, supplier, description…', 'ابحث برقم الأمر، المورد، الوصف…')} className="w-64 rounded-lg border px-3 py-2 text-[13.5px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)', color: 'var(--ink)' }} value={filters.search} onChange={(event) => filter('search', event.target.value)} />
+        <input id="searchBox" type="search" aria-label={p('Search purchase orders', 'بحث في أوامر الشراء')} placeholder={p('Search PO #, supplier, description…', 'ابحث برقم الأمر، المورد، الوصف…')} className="w-64 rounded-lg border px-3 py-2 text-[13.5px]" style={{ borderColor: 'var(--line-strong)', background: 'var(--surface)', color: 'var(--ink)' }} value={filters.search} onChange={(event) => filter('search', event.target.value)} />
         <select id="supplierFilter" className={`supsel${filters.supplier ? ' on' : ''}`} aria-label={p('Filter by supplier', 'تصفية حسب المورد')} value={filters.supplier} onChange={(event) => filter('supplier', event.target.value)}>
           <option value="">{p(`All suppliers (${suppliers.length})`, `كل الموردين (${suppliers.length})`)}</option>
           {suppliers.map((name) => <option key={name} value={name}>{name} ({supplierRows.filter((order) => order.supplierName?.trim() === name).length})</option>)}
@@ -366,7 +366,7 @@ export function OrderTable({ scope, rows, rates, filters, setFilters, projects, 
         </div>
         {(filters.search || filters.supplier || filters.statuses.length > 0) && <button type="button" className="btn btn-sm btn-ghost" style={{ color: 'var(--critical)' }} onClick={() => { setLimit(pageSize); setFilters({ search: '', supplier: '', statuses: [] }); }}>✕ {p('Clear filters', 'مسح التصفية')}</button>}
       </div>
-      <button className="btn btn-accent" id="btnAddPO" type="button" onClick={add}>{p('+ Add Purchase Order', '+ إضافة أمر شراء')}</button>
+      {canWrite && <button className="btn btn-accent" id="btnAddPO" type="button" onClick={add}>{p('+ Add Purchase Order', '+ إضافة أمر شراء')}</button>}
     </section>
     <section className="card overflow-hidden">
       <div className="scrollbar-thin overflow-x-auto" style={{ maxHeight: '78vh' }}>
@@ -379,7 +379,15 @@ export function OrderTable({ scope, rows, rates, filters, setFilters, projects, 
           </tbody>
         </table>
       </div>
-      {!sorted.length && <div className="p-10 text-center" style={{ color: 'var(--ink-3)' }}><div className="mb-1 text-[15px] font-medium" style={{ color: 'var(--ink-2)' }}>{scope.length ? p('No purchase orders match these filters', 'لا توجد أوامر شراء مطابقة للتصفية') : p('No purchase orders yet', 'لا توجد أوامر شراء بعد')}</div><div className="text-[13px]">{scope.length ? p('Clear filters to see more results.', 'امسح التصفية لعرض نتائج أكثر.') : p('Add one with “+ Add Purchase Order”, or import a CSV.', 'أضف أمر شراء جديد أو استورد ملف CSV.')}</div></div>}
+      {!sorted.length && <div className="p-10 text-center" style={{ color: 'var(--ink-3)' }}>
+        <div className="mb-1 text-[15px] font-medium" style={{ color: 'var(--ink-2)' }}>{scope.length ? p('No purchase orders match these filters', 'لا توجد أوامر شراء مطابقة للتصفية') : p('No purchase orders yet', 'لا توجد أوامر شراء بعد')}</div>
+        <div className="mb-3 text-[13px]">{scope.length ? p('Clear filters to see more results.', 'امسح التصفية لعرض نتائج أكثر.') : p('Add one with “+ Add Purchase Order”, or import a CSV.', 'أضف أمر شراء جديد أو استورد ملف CSV.')}</div>
+        {scope.length ? (
+          <button type="button" className="btn btn-sm" onClick={() => { setLimit(pageSize); setFilters({ search: '', supplier: '', statuses: [] }); }}>✕ {p('Clear filters', 'مسح التصفية')}</button>
+        ) : canWrite ? (
+          <button type="button" className="btn btn-sm btn-accent" onClick={add}>{p('+ Add Purchase Order', '+ إضافة أمر شراء')}</button>
+        ) : null}
+      </div>}
       <div className="flex flex-wrap items-center justify-between gap-1 border-t px-4 py-2.5 text-[12px]" style={{ borderColor: 'var(--line)', color: 'var(--ink-3)' }}>
         <span>{p(
           <><b>{rows.length}</b> PO{rows.length === 1 ? '' : 's'} shown · Total <b className="num">{fmtSAR(totals.total)}</b> · Paid <b className="num">{fmtSAR(totals.paid)}</b> · Remaining <b className="num">{fmtSAR(totals.remaining)}</b> SAR</>,
