@@ -78,6 +78,7 @@ function App() {
     [$, T] = useState(null),
     [L, _] = useState(null),
     [j, E] = useState(null),
+    [procData, setProcData] = useState({ orders: [], rates: { SAR: 1 } }),
     [w, p] = useState(!0),
     [g, k] = useState(!0),
     [R, H] = useState(!1),
@@ -105,6 +106,19 @@ function App() {
   useEffect(() => {
     document.title = n === 'ar' ? 'لوحة النقد والالتزامات' : 'Cash & Obligations';
   }, [n]);
+  useEffect(() => {
+    if (!authUser || !canAccessModule(authUser.role, 'procurement')) return;
+    const controller = new AbortController();
+    fetch('/api/procurement', { cache: 'no-store', signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((snap) => {
+        if (snap && Array.isArray(snap.orders)) {
+          setProcData({ orders: snap.orders, rates: snap.rates || { SAR: 1 } });
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [authUser]);
   const f = (x, ...l) => {
       var I, G;
       const A = (G = (I = DICT[n][x]) != null ? I : DICT.ar[x]) != null ? G : x;
@@ -379,6 +393,8 @@ function App() {
             guarantees={o}
             invoices={c}
             invMeta={a}
+            procurementOrders={procData.orders}
+            procurementRates={procData.rates}
             goTab={F}
           />
         )}

@@ -33,6 +33,13 @@ import {
   todayMidnight,
   ymd,
 } from '../model';
+import {
+  derivePayments,
+  num as procNum,
+  parseDateInput as parseProcDate,
+  poCur,
+  toSAR,
+} from '@/features/procurement/model';
 import { accountLogo } from '../assets';
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useFormValidation } from '@/components/FormErrors';
@@ -1581,7 +1588,7 @@ function InvoicesSection({ invoices: e, meta: t, onFile: s, busy: o, store: r, a
   );
 }
 
-function Overview({ accounts: e, liabilities: t, guarantees: s, invoices: o, invMeta: r, goTab: c }) {
+function Overview({ accounts: e, liabilities: t, guarantees: s, invoices: o, invMeta: r, procurementOrders = [], procurementRates = { SAR: 1 }, goTab: c }) {
   const a = useT(),
     i = useLang(),
     n = todayMidnight(),
@@ -1607,20 +1614,52 @@ function Overview({ accounts: e, liabilities: t, guarantees: s, invoices: o, inv
         }),
       );
       let m = 0,
-        w = 0;
+        w = 0,
+        undatedIn = 0,
+        undatedCount = 0,
+        undatedPoOut = 0,
+        undatedPoCount = 0;
       const p = (k) => {
         const R = parseDate(k);
         return (R.getFullYear() - n.getFullYear()) * 12 + R.getMonth() - n.getMonth();
       };
+      const monthOffset = (dateObj) =>
+        (dateObj.getUTCFullYear() - n.getFullYear()) * 12 + dateObj.getUTCMonth() - n.getMonth();
       (d.forEach((k) => {
         if (!k.dueDate) return;
         const R = Math.max(0, p(k.dueDate));
         R >= L ? (w += num(k.amount)) : ((y[R].out += num(k.amount)), y[R].nOut++);
       }),
         o.forEach((k) => {
-          if (!k.expectedDate || bucketOf(k) === 'collected') return;
+          if (bucketOf(k) === 'collected') return;
+          if (!k.expectedDate) {
+            undatedIn += num(k.amount);
+            undatedCount++;
+            return;
+          }
           const R = Math.max(0, p(k.expectedDate));
           R >= L ? (m += num(k.amount)) : ((y[R].inn += num(k.amount)), y[R].nIn++);
+        }),
+        procurementOrders.forEach((order) => {
+          if (order.manualStatus === 'Cancelled') return;
+          const cur = poCur(order);
+          const addPoOut = (amt, due) => {
+            const sar = toSAR(amt, cur, procurementRates);
+            if (!(sar > 0)) return;
+            if (!due) {
+              undatedPoOut += sar;
+              undatedPoCount++;
+              return;
+            }
+            const R = Math.max(0, monthOffset(due));
+            R >= L ? (w += sar) : ((y[R].out += sar), y[R].nOut++);
+          };
+          if (procNum(order.advance) > 0 && order.advancePaid !== 'Paid') {
+            addPoOut(procNum(order.advance), parseProcDate(order.advancePaymentDate));
+          }
+          derivePayments(order).slots.forEach((slot) => {
+            if (slot.amt > 0 && !slot.isPaid) addPoOut(slot.amt, slot.due);
+          });
         }));
       let g = u;
       return (
@@ -1631,9 +1670,13 @@ function Overview({ accounts: e, liabilities: t, guarantees: s, invoices: o, inv
           rows: y,
           laterIn: m,
           laterOut: w,
+          undatedIn,
+          undatedCount,
+          undatedPoOut,
+          undatedPoCount,
         }
       );
-    }, [e, t, o]),
+    }, [e, t, o, procurementOrders, procurementRates]),
     j = Math.max(1, ..._.rows.map((y) => Math.max(y.inn, y.out))),
     E = _.rows.reduce((y, m) => (m.bal < y.bal ? m : y), _.rows[0]),
     D = (y, m) => (m === 0 ? a('fcNow') : `${MONTHS[i][y.getMonth()]} ${y.getFullYear()}`),
@@ -1781,9 +1824,19 @@ function Overview({ accounts: e, liabilities: t, guarantees: s, invoices: o, inv
             </tbody>
           </table>
         </div>
-        <div className={'px-4 py-2.5 border-t border-line text-[11px] text-muted leading-5'}>
+        <div className={'px-4 py-2.5 border-t border-line text-[11px] text-muted leading-5 space-y-1'}>
           {!o.length && <div className={'text-warn'}>{a('fcNoInv')}</div>}
-          {a('fcNote', money(_.laterIn), money(_.laterOut))}
+          {_.undatedCount > 0 && (
+            <div className={'text-warn font-medium'}>
+              {a('fcUndated', _.undatedCount, money(_.undatedIn))}
+            </div>
+          )}
+          {_.undatedPoCount > 0 && (
+            <div className={'text-warn font-medium'}>
+              {a('fcPoUndated', _.undatedPoCount, money(_.undatedPoOut))}
+            </div>
+          )}
+          <div>{a('fcNote', money(_.laterIn), money(_.laterOut))}</div>
         </div>
       </section>
     </div>

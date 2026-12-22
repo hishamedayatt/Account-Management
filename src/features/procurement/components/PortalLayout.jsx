@@ -11,7 +11,7 @@ export const projectTabs = [
   ['payments', '💰 الدفعات والمطالبات · Payments'], ['shipments', '🚢 الشحنات · Shipments'],
 ];
 
-export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, toggleLang }) {
+export function PortalHeader({ canWrite, canEditRates = canWrite, ready, supplierCount, zoom, changeZoom, show, exportCsv, importCsv, toggleLang }) {
   const { dict, p } = useProcT();
   const authUser = useCurrentUser();
   const [open, setOpen] = useState(false);
@@ -59,7 +59,7 @@ export function PortalHeader({ canWrite, ready, supplierCount, zoom, changeZoom,
             <div className="more-pop" id="morePop" hidden={!open}>
               <button className="btn btn-sm" type="button" onClick={() => run(exportCsv)}>⬇ {dict.exportCsv}</button>
               <button className="btn btn-sm" type="button" disabled={!canWrite} onClick={() => run(importCsv)}>{dict.importCsv}</button>
-              <button className="btn btn-sm" type="button" disabled={!canWrite} onClick={() => run(() => show('rates'))}>{dict.exchangeRates}</button>
+              <button className="btn btn-sm" type="button" disabled={!canEditRates} onClick={() => run(() => show('rates'))}>{dict.exchangeRates}</button>
               <span className="zoomctl" title="Text size"><button type="button" aria-label="Decrease text size" onClick={() => changeZoom(-10)}>A−</button><span>{zoom}%</span><button type="button" aria-label="Increase text size" onClick={() => changeZoom(10)}>A+</button></span>
               <button className="btn btn-sm btn-accent" type="button" onClick={() => run(() => show('install'))}>📲 {dict.installApp}</button>
               <button className="btn btn-sm" type="button" onClick={() => run(() => show('help'))}>❔ {dict.setupHelp}</button>

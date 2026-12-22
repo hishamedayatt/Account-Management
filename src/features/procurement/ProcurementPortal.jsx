@@ -131,6 +131,14 @@ export default function ProcurementPortal() {
       denyChange();
       return;
     }
+    if (isProjectRestricted && type === 'rates') {
+      toast.info(
+        lang === 'ar'
+          ? 'تعديل أسعار الصرف متاح فقط للمستخدمين غير المقيّدين بمشاريع محددة.'
+          : 'Global exchange rates can only be changed by users with access to all projects.',
+      );
+      return;
+    }
     setDialog({ type, ...extra });
   }
 
@@ -263,7 +271,7 @@ export default function ProcurementPortal() {
       style={{ zoom: zoom / 100 }}
     >
       <div className="min-h-screen" id="appRoot">
-        <PortalHeader canWrite={canWrite} ready={ready} supplierCount={supplierGroups.size} zoom={zoom} changeZoom={changeZoom} show={show}
+        <PortalHeader canWrite={canWrite} canEditRates={canWrite && !isProjectRestricted} ready={ready} supplierCount={supplierGroups.size} zoom={zoom} changeZoom={changeZoom} show={show}
           toggleLang={toggleLang}
           exportCsv={() => downloadCsv(`po-tracker-${project?.id || 'all-projects'}-${toISODate(todayUTC())}.csv`, exportOrders(visibleOrders, projects, rates))}
           importCsv={() => canWrite ? importInput.current.click() : denyChange()} />

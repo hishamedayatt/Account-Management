@@ -1102,13 +1102,6 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
   const send = async (i, auto) => {
     if (!canWrite) return false;
     const k = key(i.x);
-    if (!mcp) {
-      setMsg({
-        t: 'err',
-        s: copy('الإرسال غير متاح في هذا العرض (افتح اللوحة من claude.ai مع ربط Gmail).', 'To send alerts, open the dashboard in Claude with Gmail connected.'),
-      });
-      return !1;
-    }
     if (!to.length || to.some((a) => !AL_RE.test(a))) {
       setMsg({
         t: 'err',
@@ -1129,10 +1122,33 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
           htmlBody: m.htmlBody,
         };
       cc.length && (input.cc = cc);
-      const r = await mcp.callTool('Gmail', 'send_message', input, {
-          cache: !1,
-        }),
-        p = (r && r.payload) || {};
+      let msgId = '';
+      if (mcp) {
+        const r = await mcp.callTool('Gmail', 'send_message', input, { cache: !1 });
+        msgId = (r && r.payload && r.payload.id) || '';
+      } else {
+        const res = await fetch('/api/accounts/alerts/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(input),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 501) {
+          if (auto) return !1;
+          const params = new URLSearchParams({ subject: m.subject, body: m.body });
+          if (cc.length) params.set('cc', cc.join(','));
+          window.location.href = `mailto:${to.join(',')}?${params.toString()}`;
+          setMsg({
+            t: 'ok',
+            s: copy('تم فتح تطبيق البريد لإرسال التنبيه يدوياً.', 'Opened your default email client to send this alert.'),
+          });
+          return !1;
+        }
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Failed to send alert email.');
+        }
+        msgId = data.id || '';
+      }
       await saveLog(k, {
         liabId: String(i.x.id || ''),
         dueDate: i.x.dueDate,
@@ -1140,14 +1156,14 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
         to: to.join(', '),
         cc: cc.join(', '),
         auto: !!auto,
-        msgId: p.id || '',
+        msgId,
         daysBefore: i.days,
       });
       return !0;
     } catch (err) {
       setMsg({
         t: 'err',
-        s: alErr(err, copy),
+        s: mcp ? alErr(err, copy) : (err?.message || copy('تعذر إرسال التنبيه.', 'Failed to send alert email.')),
       });
       return !1;
     } finally {
@@ -1347,7 +1363,10 @@ function LiabAlerts({ liabilities: e, financeDatabase }) {
       )}
       {mcp === null && (
         <div className={'al-msg al-info'}>
-          {copy('الإرسال يعمل عند فتح اللوحة من claude.ai وربط موصل Gmail بحسابك.', 'Email sending is available when the dashboard is opened in Claude with Gmail connected.')}
+          {copy(
+            'البوابة المستقلة: يتم الإرسال عبر الخادم عند تهيئة خدمة البريد (RESEND_API_KEY)، أو يفتح تطبيق البريد الافتراضي عند الإرسال اليدوي.',
+            'Standalone portal: sends via server email when configured (RESEND_API_KEY), or opens your default email client on manual send.',
+          )}
         </div>
       )}
       {F && (
