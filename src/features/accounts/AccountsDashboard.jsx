@@ -2,6 +2,7 @@ import { FinanceValidationError } from '@/lib/financeRules';
 import { validationMessage } from '@/components/FormErrors';
 import { useDashboardWriteAccess } from '@/lib/auth/DashboardAccess';
 import { useCurrentUser } from '@/lib/auth/useCurrentUser';
+import { canAccessModule } from '@/lib/auth/rbac';
 import { dashboardLabels } from './dashboardLabels';
 import {
   currentSection,
